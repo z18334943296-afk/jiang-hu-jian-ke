@@ -49,8 +49,16 @@ color: var(--text);
 -webkit-tap-highlight-color: transparent;
 }
 button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem;}
-button { font-family: inherit; cursor: pointer;}
+button { font-family: inherit; cursor: pointer; transition: transform .13s ease, filter .13s ease, box-shadow .13s ease;}
+button:active { transform: scale(.965);}
 button:disabled { cursor: default;}
+@media (prefers-reduced-motion: reduce) { button { transition: none;} button:active { transform: none;} }
+.sel-badge { position: absolute; top: .5rem; right: .5rem; border-radius: 3px; background: var(--accent); color: #fff; padding: 1px 7px; font-size: 11px; font-weight: 700; letter-spacing: .12em; box-shadow: 0 2px 6px rgba(0,0,0,.25);}
+.notes-tab { position: fixed; right: 0; top: 38%; z-index: 40; border: 1px solid var(--gold); border-right: none; border-radius: 8px 0 0 8px; background: linear-gradient(160deg, #c0452c, #8c2b21); color: #fff; padding: .7rem .32rem; font-family: var(--font-cal); font-size: 14px; letter-spacing: .3em; writing-mode: vertical-rl; box-shadow: -3px 4px 12px rgba(0,0,0,.28); min-height: 0;}
+.notes-overlay { position: fixed; inset: 0; z-index: 49; background: rgba(20,14,6,.45);}
+.notes-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; width: min(21rem, 88vw); background: var(--surface); border-left: 1px solid var(--border); box-shadow: -12px 0 32px rgba(0,0,0,.3); padding: 1rem; overflow-y: auto; animation: drawer-in .22s ease-out;}
+@keyframes drawer-in { from { transform: translateX(40px); opacity: 0;} to { transform: translateX(0); opacity: 1;} }
+@media (prefers-reduced-motion: reduce) { .notes-drawer { animation: none;} }
 .font-cal { font-family: var(--font-cal);}
 .wrap { margin: 0 auto; width: 100%; max-width: 36rem; padding: 0 1rem 2.5rem;}
 .card {
@@ -69,11 +77,12 @@ background: var(--surface);
 @media (prefers-color-scheme: dark) {.bar-track { background: rgba(255,255,255,.1);}}
 .bar-fill { height: 100%; border-radius: 999px; transition: width.3s ease;}
 .btn-accent {
-width: 100%; border: none; border-radius: var(--radius);
-background: var(--accent); color: #fff;
-box-shadow: 0 10px 15px -3px rgba(0,0,0,.25);
+width: 100%; border: 1px solid #6f1f16; border-radius: var(--radius);
+background: linear-gradient(165deg, #c8452f 0%, #a93226 55%, #8c2b21 100%); color: #fff;
+letter-spacing: .06em;
+box-shadow: 0 10px 15px -3px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.22);
 }
-.btn-accent:active { filter: brightness(.9);}
+.btn-accent:active { filter: brightness(.92);}
 .btn-ghost {
 width: 100%; border: 1px solid var(--border); border-radius: var(--radius);
 background: var(--surface); color: var(--text);
@@ -116,13 +125,13 @@ position: absolute; top: 0; bottom: 0; width: 3px;
 background: var(--accent); box-shadow: 0 0 8px var(--accent);
 }
 .big-btn {
-width: 100%; min-height: 4rem; border: none; border-radius: var(--radius);
-background: var(--accent); color: #fff;
+width: 100%; min-height: 4rem; border: 1px solid #6f1f16; border-radius: var(--radius);
+background: linear-gradient(165deg, #c8452f 0%, #a93226 55%, #8c2b21 100%); color: #fff;
 font-family: var(--font-cal); font-size: 1.875rem; letter-spacing:.5em; text-indent:.5em;
-box-shadow: 0 10px 15px -3px rgba(0,0,0,.25);
+box-shadow: 0 10px 15px -3px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.22);
 touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.big-btn:active { filter: brightness(.9);}
+.big-btn:active { filter: brightness(.92);}
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap:.5rem; text-align: center; font-size: 12px; color: var(--dim);}
 .stat-cell { border-radius: 6px; background: var(--surface-2); padding:.5rem 0;}
 .stat-cell b { display: block; font-size: 16px; color: var(--text); font-weight: 600;}
@@ -197,13 +206,24 @@ var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v));};
 var rng = Math.random;
 
 /* ================= 版本号（写死在游戏里，随存档一起保存，不能丢） =================
-   当前版本：v7
+   当前版本：v7.2
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v7";
+var GAME_VERSION = "v7.2";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v7 大改动（押镖系统整体重做 + 华山前新关卡，属大改动升大版本号）：①每章出关结算只认险镖送达——关口卡明文「险镖送达 0/1 趟」，安稳镖、寻常镖送达只结镖银、不计趟数；结算险镖半路的劫道者段位 +2，是真正的生死关，练剑不再能替代过关。②防御再无完美格挡：红针落进绿区照样减血，挡住核心也要吃下 20% 伤害，才能换一次反击——格挡只减伤，不免伤。③客栈只回体力不回血：住店调息 12 两、体力 +65、过一日，只回体力不回血；每日自动回血、华山论剑阵间回血、奇遇里的回血点全部删除，气血从今往后只能靠疗伤丹养回来。④战后结算卡：长老考较、执法长老、剑冢、贼寨等战斗，以及押镖送达 / 失败，战后都弹一张正经结算卡（结果文案＋银两 / 名声 / 气血变化），不再只剩日志一行；切磋半路撤退也会弹出「脱身」结算卡。⑤押镖整体重做：一趟镖分多段路（安稳 3 段、寻常 4 段、险镖 5 段），路上会遇岔路、探子、涨水、地头蛇四类抉择，镖银随抉择与货物完好度动态浮动（抄近道镖银 +15%）；山贼可打、可谈判买路、可凭名声威慑，成名高手只能生死战或弃镖；押镖失败要被抢、赔货主（至多 60~80 两）、跌名声。⑥华山之前先清仇：第八章走完、登华山论剑之前，必须逐个了结所有仇家（生死战，仇家段位 +1），败了本世就止步华山之前、传承只结算一半，清完才解锁论剑；华山三杰与全体敌人的血量、攻击、架势全面上调，攻击判定的黄色命中框缩短、针速提高，反应窗口更短。v6.1 小改动·平衡调整（按玩家试玩反馈；属小改动，走小数点版本）：①奇遇「夜遇镖队」选第一个「蒙面劫镖」的大银子涨价了——劫镖赏银改为险镖镖银的 1.6 倍（此前只有 55 两，连险镖的 1.2 倍都不到，选它不划算）；但这趟镖的难度同步加大：护镖的换成了镖局里数得着的好手（强度 +2 档），银子不是白给的。②所有战斗的时机条金色完美区宽度减半——金不好打了，得真看准了再出剑（普通命中区宽度不变）。③破防机制重做：以前一记金色完美命中就能把对方架势打崩、直接破防，金反而没了意义；现在金色命中只给它应得的伤害加成，架势改为按命中质量一点点磨（完美命中磨 10、普通命中磨 6、偏出磨 2），且各类敌人的架势上限大幅提高（普通敌人 40 → 55、论剑对手 50 → 70、精英 70 → 90、首领 90 → 110），破防要靠连番压制打出来，不再是一金破防。④休整里新增「吃疗伤丹」：和战斗里服丹同一规则（回血 35%，药师学徒 50%），养伤不必再等进了战斗才吃得上。v6 大改动：江湖改走路线了——照着关卡制重做整条主线。八章线性江湖路（初入江湖 → 小镇扬名 → 镖路风波 → 门派试炼 → 恩怨了结 → 塞北江南 → 武林大会 → 华山之巅），不可跳关；主界面与路线页顶部常驻关卡签，已过青色、当前金色、未解锁灰色。每章先走一段固定步数的邻接路线图：节点分层排列，只能点与当前节点有连线相邻的下一层节点（金边可点、灰线不可点），每步触发一个二选一奇遇，选项明码标价、奖励多为永久增益（剑术修为、身法、悟性、剑意）；步数就是奇遇上限，步尽强制结算，未走的节点直接作废，不能回头、不能重刷——原先云游江湖的无限刷奇遇就此取消。每章另设限时（日）与体力双预算；路线走完必须强制过关：押镖送达一趟，或练剑三剑修为达标，二选一，缺一不可往下走。任一关失败（限时耗尽、押镖半路败北或逃跑、练剑不达标）即本世结束，只能轮回再来，传承只结算一半，没有本世内重试。跨世传承改为只加宽入口：人脉加每章限时、行囊多带疗伤丹、盘缠、福缘、练剑达标线降低——不再直接加剑术、气血、剑意这些本关核心数值，逼你靠当世的路线规划过关。走完八章，华山论剑才开启。v5 大改动：奇遇战斗回报全面下调约四到五成——山贼、黑店、镖队求援、小镇比武、夜探贼寨、劫镖的赏银与名声都砍了下来；解仇 / 报仇那条恩怨链砍得最狠（教训恶霸名声 13 → 7，了结赵横 26 两、名声 10，普通仇家 22 两、名声 9），不再花 20 体力就白拿一大把名声和钱。押镖改为三档自选：安稳镖（镖银 ×0.7、体力 18、遇袭约三成、毛贼劫道）、寻常镖（镖银 ×1.0、体力 24、遇袭约五成半、山贼劫道）、险镖（镖银 ×2、体力 32、遇袭约九成，半路杀出成名高手劫道，带蓄力重击、生死战——输了直接暴毙，逃跑丢镖还要赔最多 40 两）。每档的镖银、遇袭率和劫道者都明码写在选档卡上，风险自选。v4.1 小修复：把 v4 已删除的那个开局出身彻底清干净——它的名字、说明和一切相关字样从游戏里全部移除，开始页和游戏内再也看不到；旧存档照常读档（老出身自动按山村少年处理）。v4 大改动：删除该开局出身（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
+var VERSION_NOTES = "v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
+var VERSION_LOG = [
+{ v: "v7.2", items: ["战斗防御修复：格挡区变位提前预警，防御针改左右往返，左右都能防住，变位后反应时间重新给满。"] },
+{ v: "v7.1", items: ["出关门槛按章节递进：第 1 章任意镖或练剑二选一，第 2–3 章两项都过，第 4 章起才只认险镖。", "更新公告移入右侧竖签抽屉，主界面只留版本徽章。", "主按钮改朱红渐变印章风，选卡加「已选」徽章，按钮带按压回弹。", "出身新增「随机出身 · 交给天意」。", "天赋池扩到 10 个，新增轻身提纵、丹心妙手、回春体魄、行路无阻。"] },
+{ v: "v7", items: ["押镖重做为多段镖路，镖银随抉择与货物完好度浮动。", "防御再无完美格挡，挡住核心也要吃 20% 伤害换反击。", "客栈只回体力不回血，气血只能靠疗伤丹。", "战斗与押镖战后都弹正经结算卡。", "第 8 章登华山前必须逐个了结全部仇家。"] },
+{ v: "v6.1", items: ["劫镖赏银涨到险镖的 1.6 倍，护镖好手同步加强。", "金色完美区减半，破防改为按命中质量磨架势。", "休整里新增吃疗伤丹。"] },
+{ v: "v6", items: ["主线改走八章线性路线图，步尽强制过关。", "跨世传承只加宽入口，不再直加核心数值。"] },
+{ v: "v5", items: ["奇遇战斗回报全面下调，押镖改三档自选、风险明码标价。"] },
+{ v: "v4.1", items: ["清干净已删除的开局出身，旧存档照常读档。"] },
+{ v: "v4", items: ["删除终结技与整套内力系统。"] },
+{ v: "v3", items: ["江湖闯荡、时机战斗与传承轮回成型。"] }
+];
 
 function karmaTitle(karma) {
 if (karma >= 40) return "侠名远播";
@@ -255,7 +275,11 @@ var TALENTS = [
 { id: "jiangu", name: "剑骨天成", desc: "剑术修为获取 +25%"},
 { id: "tiebu", name: "铁布衫", desc: "受到的伤害 -15%"},
 { id: "fuxing", name: "福星高照", desc: "所有奇遇判定 +8%"},
-{ id: "caoyun", name: "财运亨通", desc: "押镖与战斗赏银 +20%"}
+{ id: "caoyun", name: "财运亨通", desc: "押镖与战斗赏银 +20%"},
+{ id: "qingshen", name: "轻身提纵", desc: "战斗撤退成功率 +20%"},
+{ id: "danxin", name: "丹心妙手", desc: "服疗伤丹回血 +15%（35% → 50%）"},
+{ id: "huichun", name: "回春体魄", desc: "住店调息与歇脚恢复的体力 +25"},
+{ id: "xinglu", name: "行路无阻", desc: "押镖体力消耗 -30%"}
 ];
 function talent(id) {
 return TALENTS.find(function (t) { return t.id === id;});
@@ -617,7 +641,7 @@ var EVENTS = [
           : { text: "瓦片太滑，你摔了个屁股墩。老剑客笑出了声，火堆都暖和了些。", hp: -5 };
       }
     },
-    { label: "倒头就睡", hint: "恢复体力（睡一觉不疗伤，伤靠丹养）", resolve: function () { return { text: "听着雨声和火堆的噼啪声，你睡了穿越江湖以来最沉的一觉。体力是缓过来了，身上的伤却一点没见好——伤，只能靠疗伤丹养。", stamina: 30 }; } }
+    { label: "倒头就睡", hint: "恢复体力（睡一觉不疗伤，伤靠丹养）", resolve: function (r) { return { text: "听着雨声和火堆的噼啪声，你睡了穿越江湖以来最沉的一觉。体力是缓过来了，身上的伤却一点没见好——伤，只能靠疗伤丹养。", stamina: 30 + (r.talentId === "huichun" ? 25 : 0) }; } }
   ]
 },
 {
@@ -659,7 +683,7 @@ var EVENTS = [
       resolve: function (r, luck, r2) {
         var name = Object.keys(r.enemies)[0] || "仇家";
         var tier = r.enemies[name] != null ? r.enemies[name] : rk(r);
-        return r2() < 0.4 + r.body * 0.02 + luck
+        return r2() < 0.4 + r.body * 0.02 + luck + (r.talentId === "qingshen" ? 0.2 : 0)
           ? { text: "你撞碎窗棂翻上屋顶，几个起落甩掉了追兵。狼狈是狼狈了点，命要紧——但这笔账，下次只会更难还。", stamina: -30, strengthenEnemy: name }
           : { text: "没跑出两条街就被堵在死巷里——只能打了！", hp: -12, combat: { kind: "duel", tier: tier, stakes: "deadly", enemyName: name, intro: "死巷之中，退无可退。", winText: "你浑身是血地走出巷子，身后无人再追。", winSilver: 20, winFame: 9, clearEnemyOnWin: name } };
       }
@@ -1100,7 +1124,9 @@ function newRun(name, originId, meta, talentId) {
     chapter: 0,
     chapterDay0: 1,
     chapterDays: CHAPTERS[0].days + up("mingshi") * 2,
-    escortsDone: 0, /* v7：本章已送达的险镖趟数——出关结算只认险镖，安稳 / 寻常镖只赚银两不计趟数 */
+    escortsDone: 0, /* 本章已送达的险镖趟数（第 4 章起的出关门槛只认它） */
+    escortsAny: 0, /* v7.1：本章已送达的任意档镖趟数（第 1–3 章门槛认它） */
+    gateTrainDone: false, /* v7.1：本章过关练剑是否已达标 */
     route: genRoute(0, false),
     gatePhase: false,
     roadDone: false,
@@ -1159,6 +1185,7 @@ var S = {
   endInfo: null,
   copied: false,
   showLegacy: false,
+  showNotes: false,
   createName: NAME_POOL[Math.floor(rng() * NAME_POOL.length)] || "顾长风",
   createOrigin: "village",
   createTalents: [],
@@ -1235,6 +1262,8 @@ function load() {
         if (typeof r.gatePhase !== "boolean") r.gatePhase = false;
         if (typeof r.roadDone !== "boolean") r.roadDone = false;
         if (typeof r.escortsDone !== "number") r.escortsDone = 0; /* v7 旧存档迁移：险镖送达趟数 */
+        if (typeof r.escortsAny !== "number") r.escortsAny = r.escortsDone; /* v7.1 旧存档迁移：任意档送达趟数 */
+        if (typeof r.gateTrainDone !== "boolean") r.gateTrainDone = false;
         S.run = r;
       }
     }
@@ -1546,8 +1575,8 @@ function handleCombatEnd(res) {
   if (res.type === "fled") {
     nr.day += 1;
     if (journey) {
-      /* 押镖半路抽身 = 弃镖：险镖在关口弃镖即闯关失败；其余镖要赔货主、跌名声 */
-      if (journey.tierId === "risky" && S.gateEscort) {
+      /* 押镖半路抽身 = 弃镖：第 4 章起的结算险镖在关口弃镖即闯关失败；前三章与非结算镖只赔货主、跌名声，还能再来 */
+      if (journey.tierId === "risky" && S.gateEscort && gateMode(nr) === "risky") {
         S.escortJourney = null;
         S.gateEscort = false;
         S.run = nr;
@@ -1613,8 +1642,31 @@ function handleCombatEnd(res) {
     }, function () { S.screen = wasGateJ ? "route" : "main"; render(); });
     return;
   }
+  if ((journey || (c.source === "escort" && S.gateEscort)) && gateMode(nr) !== "risky") {
+    /* v7.1：前三章押镖败北不直接结束本世——按押镖失败结算（重伤、赔货主、跌名声），养好伤还能再送或改走练剑 */
+    nr.hp = Math.max(1, Math.round(nr.maxHp * 0.2));
+    var fineE = Math.min(nr.silver, 60 + Math.floor(rng() * 21));
+    nr.silver -= fineE;
+    nr.fame = Math.max(0, nr.fame - 5);
+    nr.day += 1;
+    nr.log = ["押镖败北：你被「" + c.enemy.name + "」打翻在地，镖车丢了。回镇赔了货主 " + fineE + " 两，名声 -5——前三章不跟你计较性命，养好伤，还能再送一趟，或改走练剑。"].concat(nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    S.escortJourney = null;
+    var wasGateE = S.gateEscort;
+    S.gateEscort = false;
+    saveSoon();
+    showSummary({
+      heading: "押镖失败",
+      title: sumTitle,
+      text: "你被「" + c.enemy.name + "」打翻在地，镖车丢在了山道上。回镇之后赔了货主 " + fineE + " 两，名声 -5。前三章的门槛不取人性命——养好伤，还能再送一趟，或改走练剑达标。",
+      deltas: summaryDeltas(before, nr),
+      notes: ["丢镖不计出关趟数。伤只能靠疗伤丹养——客栈睡不好伤。"]
+    }, function () { S.screen = wasGateE ? "route" : "main"; render(); });
+    return;
+  }
   if (journey || (c.source === "escort" && S.gateEscort)) {
-    /* 结算险镖半路败北（生死战）= 闯关失败，本世结束 */
+    /* 第 4 章起：结算险镖半路败北（生死战）= 闯关失败，本世结束 */
     S.escortJourney = null;
     S.gateEscort = false;
     S.run = nr;
@@ -1796,6 +1848,39 @@ function bindLegacyPanel() {
   });
 }
 
+/* ================= v7.1：更新公告抽屉（右侧边缘竖签呼出） =================
+   公告不再占主界面：主界面只留版本徽章，点右边缘竖签才滑出抽屉，
+   内容精简为每版版本号＋每条一句话。 */
+function notesDrawerHtml() {
+  var h = '<button type="button" id="notes-tab" class="notes-tab" aria-label="打开更新公告">更新公告 · ' + GAME_VERSION + '</button>';
+  if (!S.showNotes) return h;
+  var rows = VERSION_LOG.map(function (entry) {
+    var items = entry.items.map(function (it) {
+      return '<li style="margin:0 0 .25rem;font-size:13px;line-height:1.65">' + esc(it) + '</li>';
+    }).join("");
+    return '<div style="border-bottom:1px dashed var(--border);padding:.6rem 0">' +
+      '<p style="margin:0"><span style="display:inline-block;border-radius:3px;background:var(--accent);color:#fff;padding:1px 8px;font-size:13px;font-weight:700;letter-spacing:.06em">' + esc(entry.v) + '</span>' + (entry.v === GAME_VERSION ? '<span style="margin-left:.4rem;font-size:11px;color:var(--dim)">当前版本</span>' : '') + '</p>' +
+      '<ul style="margin:.4rem 0 0;padding-left:1.1rem">' + items + '</ul></div>';
+  }).join("");
+  h += '<div class="notes-overlay" id="notes-overlay"></div>' +
+    '<aside class="notes-drawer" role="dialog" aria-label="更新公告">' +
+    '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
+    '<h3 class="font-cal" style="margin:0;font-size:24px">更新公告</h3>' +
+    '<button type="button" id="notes-close" class="btn-ghost" style="width:auto;min-height:2.25rem;padding:0 .8rem;font-size:13px">关闭</button></div>' +
+    '<p style="margin:.35rem 0 0;font-size:11px;line-height:1.6;color:var(--dim)">' + esc(VERSION_RULE) + '</p>' +
+    rows +
+    '</aside>';
+  return h;
+}
+function bindNotesDrawer() {
+  var tab = document.getElementById("notes-tab");
+  if (tab) tab.addEventListener("click", function () { S.showNotes = true; S.keepScroll = true; render(); });
+  var close = document.getElementById("notes-close");
+  if (close) close.addEventListener("click", function () { S.showNotes = false; S.keepScroll = true; render(); });
+  var ov = document.getElementById("notes-overlay");
+  if (ov) ov.addEventListener("click", function () { S.showNotes = false; S.keepScroll = true; render(); });
+}
+
 function renderStart() {
   var run = S.run, meta = S.meta;
   var h = '<main style="margin:0 auto;width:100%;max-width:36rem;padding-bottom:2.5rem">';
@@ -1820,11 +1905,7 @@ function renderStart() {
     h += '<button type="button" id="btn-start" class="btn-accent font-cal" style="min-height:3.5rem;font-size:24px;letter-spacing:.4em;text-indent:.4em">踏 入 江 湖</button>';
   }
   h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--dim)">进度保存在这台设备的浏览器里，同一台设备下次打开能接着玩；换设备或清缓存会丢失。</p>';
-  h += '<div class="card"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
-    '<h3 class="font-cal" style="margin:0;font-size:24px">版本</h3>' +
-    '<span style="flex-shrink:0;border-radius:3px;background:var(--accent);color:#fff;padding:2px 10px;font-size:14px;font-weight:700;letter-spacing:.08em">' + GAME_VERSION + '</span></div>' +
-    '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7">' + esc(VERSION_NOTES) + '</p>' +
-    '<p style="margin:.5rem 0 0;font-size:12px;line-height:1.7;color:var(--dim)">' + esc(VERSION_RULE) + '此规则写在游戏里、随存档一起保存，不会丢。</p></div>';
+  /* v7.1：版本卡已撤下——开始页只留版本徽章，更新公告在右侧竖签抽屉里 */
   h += '<button type="button" id="btn-legacy" class="btn-ghost" style="min-height:2.75rem;font-size:14px">传承阁（传承点 ' + meta.legacy + '）</button>';
   if (S.showLegacy) h += legacyPanelHtml();
   /* 历代剑客 */
@@ -1843,6 +1924,7 @@ function renderStart() {
   h += '</div>';
   h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" style="min-height:2.5rem;width:100%;border:none;background:none;font-size:12px;color:var(--dim)">抹除全部存档</button>';
   h += '</div></main>';
+  h += notesDrawerHtml();
   app.innerHTML = h;
 
   var bc = document.getElementById("btn-continue");
@@ -1858,6 +1940,7 @@ function renderStart() {
     render();
   });
   bindLegacyPanel();
+  bindNotesDrawer();
 }
 
 function renderCreate() {
@@ -1865,10 +1948,14 @@ function renderCreate() {
   h += '<label for="hero-name" style="display:block;margin-top:1rem;font-size:14px;color:var(--dim)">剑客名号</label>';
   h += '<div style="margin-top:.25rem;display:flex;gap:.5rem"><input type="text" id="hero-name" maxlength="12" value="' + esc(S.createName) + '" />' +
     '<button type="button" id="btn-randname" class="btn-sub" style="width:auto;min-height:3rem;padding:0 1rem;font-size:14px">随机</button></div>';
-  h += '<p style="margin:1.25rem 0 0;font-size:14px;color:var(--dim)">选择出身（出身定武器、被动与开局）</p><div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">';
+  h += '<p style="margin:1.25rem 0 0;font-size:14px;color:var(--dim)">选择出身（出身定武器、被动与开局）</p>' +
+    '<button type="button" id="btn-random-origin" class="btn-sub font-cal" style="margin-top:.5rem;min-height:3rem;font-size:17px;letter-spacing:.15em;border-color:var(--gold);color:var(--gold)">随机出身 · 交给天意</button>' +
+    '<p style="margin:.35rem 0 0;text-align:center;font-size:12px;color:var(--dim)">选不出来？点它，天意替你挑一个，挑中哪张卡哪张亮「已选」。</p>' +
+    '<div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">';
   ORIGINS.forEach(function (o) {
     var sel = S.createOrigin === o.id;
-    h += '<button type="button" data-origin="' + o.id + '" aria-pressed="' + sel + '" style="width:100%;border:1px solid ' + (sel ? "var(--accent)" : "var(--border)") + ';border-radius:var(--radius);background:var(--surface);padding:.75rem;text-align:left' + (sel ? ";box-shadow:0 0 0 1px var(--accent)" : "") + '">' +
+    h += '<button type="button" data-origin="' + o.id + '" aria-pressed="' + sel + '" style="position:relative;width:100%;border:1px solid ' + (sel ? "var(--accent)" : "var(--border)") + ';border-radius:var(--radius);background:var(--surface);padding:.75rem;text-align:left' + (sel ? ";box-shadow:0 0 0 1px var(--accent)" : "") + '">' +
+      (sel ? '<span class="sel-badge">已选</span>' : '') +
       '<span class="font-cal" style="font-size:20px">' + o.name + '</span>' +
       '<span style="margin-left:.5rem;font-size:12px;color:var(--dim)">剑术 ' + o.sword + ' · 身法 ' + o.body + ' · 悟性 ' + o.insight + ' · 气血 ' + o.maxHp + ' · 盘缠 ' + o.silver + ' 两</span>' +
       '<span style="display:block;margin-top:.25rem;font-size:14px;line-height:1.6;color:var(--dim)">' + o.desc + '</span>' +
@@ -1883,7 +1970,8 @@ function renderCreate() {
     var t = talent(id);
     if (!t) return;
     var sel = S.createTalent === id;
-    h += '<button type="button" data-talent="' + id + '" aria-pressed="' + sel + '" style="border:1px solid ' + (sel ? "var(--gold)" : "var(--border)") + ';border-radius:var(--radius);background:' + (sel ? "color-mix(in srgb, var(--gold) 10%, var(--surface))" : "var(--surface)") + ';padding:.75rem;text-align:left' + (sel ? ";box-shadow:0 0 0 1px var(--gold)" : "") + '">' +
+    h += '<button type="button" data-talent="' + id + '" aria-pressed="' + sel + '" style="position:relative;border:1px solid ' + (sel ? "var(--gold)" : "var(--border)") + ';border-radius:var(--radius);background:' + (sel ? "color-mix(in srgb, var(--gold) 10%, var(--surface))" : "var(--surface)") + ';padding:.75rem;text-align:left' + (sel ? ";box-shadow:0 0 0 1px var(--gold)" : "") + '">' +
+      (sel ? '<span class="sel-badge">已选</span>' : '') +
       '<span class="font-cal" style="display:block;font-size:18px;line-height:1.3">' + esc(t.name) + '</span>' +
       '<span style="display:block;margin-top:.25rem;font-size:12px;line-height:1.6;color:var(--dim)">' + esc(t.desc) + '</span></button>';
   });
@@ -1902,6 +1990,13 @@ function renderCreate() {
   });
   app.querySelectorAll("[data-origin]").forEach(function (b) {
     b.addEventListener("click", function () { S.createOrigin = b.getAttribute("data-origin"); S.keepScroll = true; render(); });
+  });
+  var bro = document.getElementById("btn-random-origin");
+  if (bro) bro.addEventListener("click", function () {
+    var picked = ORIGINS[Math.floor(rng() * ORIGINS.length)] || ORIGINS[0];
+    S.createOrigin = picked.id;
+    S.keepScroll = true;
+    render();
   });
   app.querySelectorAll("[data-talent]").forEach(function (b) {
     b.addEventListener("click", function () { S.createTalent = b.getAttribute("data-talent"); S.keepScroll = true; render(); });
@@ -1943,7 +2038,7 @@ function renderMain() {
     '<h2 class="font-cal" style="margin:0;font-size:30px">' + esc(run.name) + '</h2>' +
     '<span style="font-size:14px;color:var(--gold)">「' + esc(rankTitle(run.fame)) + '」</span></div>' +
     '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">第 ' + run.day + ' 日 · ' + esc(sectName(run.sectId)) + (run.sectId ? ' · 贡献 ' + run.sectContrib : '') + ' · 今日天命「' + esc(fate.name) + '」 · 版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b></p>' +
-    '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">' + (run.roadDone ? '江湖路八章已走完，只剩华山之巅的论剑。' : '当前第 ' + ((run.chapter || 0) + 1) + ' 章「' + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + '」' + (run.gatePhase ? ' · 路线已走完，待险镖送达过关（险镖送达 ' + (run.escortsDone || 0) + ' / 1 趟）' : ' · 路线余 ' + (run.route ? run.route.stepsLeft : 0) + ' 步') + ' · 本章限时余 <b style="color:var(--accent-ink)">' + chapterDaysLeft(run) + ' 日</b>（限时耗尽未过关 = 本世结束）') + '</p>' +
+    '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">' + (run.roadDone ? '江湖路八章已走完，只剩华山之巅的论剑。' : '当前第 ' + ((run.chapter || 0) + 1) + ' 章「' + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + '」' + (run.gatePhase ? ' · 路线已走完，待出关（' + gateProgressText(run) + '）' : ' · 路线余 ' + (run.route ? run.route.stepsLeft : 0) + ' 步') + ' · 本章限时余 <b style="color:var(--accent-ink)">' + chapterDaysLeft(run) + ' 日</b>（限时耗尽未过关 = 本世结束）') + '</p>' +
     '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
     barHtml(run.hp, run.maxHp, "var(--accent)", "气血", run.hp + " / " + run.maxHp) +
     barHtml(run.stamina, 100, "var(--gold)", "体力", run.stamina + " / 100") +
@@ -1985,11 +2080,11 @@ function renderMain() {
 
   /* 行动（v6：主线只剩江湖路；练剑 / 押镖是每章的过关门槛，不再是可无限刷的自由行动） */
   h += '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
-  var roadLabel = run.roadDone ? "江湖路 · 已走完" : run.gatePhase ? "江湖路 · 待险镖过关" : "江湖路 · 继续赶路";
+  var roadLabel = run.roadDone ? "江湖路 · 已走完" : run.gatePhase ? (gateMet(run) ? "江湖路 · 可以出关了" : "江湖路 · 待出关") : "江湖路 · 继续赶路";
   var roadHint = run.roadDone
     ? "八章尽过，华山论剑在等你"
     : run.gatePhase
-      ? "路线已走完——出关只认险镖送达（险镖送达 " + (run.escortsDone || 0) + " / 1 趟），安稳 / 寻常镖只赚银两不计趟数；险镖败北或弃镖即本世结束"
+      ? "路线已走完——本章门槛：" + gateProgressText(run) + (gateMode(run) === "risky" ? "；险镖败北或弃镖即本世结束" : "")
       : "第 " + ((run.chapter || 0) + 1) + " 章「" + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + "」· 路线余 " + (run.route ? run.route.stepsLeft : 0) + " 步 · 限时余 " + chapterDaysLeft(run) + " 日 · 每步一个奇遇，步尽强制过关";
   h += '<button type="button" id="act-road" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">路</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">' + roadLabel + '</span><span style="display:block;font-size:12px;color:var(--dim)">' + roadHint + '</span></span></button>';
   var tourneyOk = !!run.roadDone;
@@ -2017,8 +2112,9 @@ function renderMain() {
   });
   h += '</ul></div>';
   h += '<button type="button" id="btn-tostart" class="btn-plain" style="margin-top:.75rem;min-height:2.5rem;font-size:12px">回主界面</button>';
-  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;line-height:1.7;color:var(--dim)">版本 ' + GAME_VERSION + ' · ' + esc(VERSION_RULE) + '</p>';
+  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;line-height:1.7;color:var(--dim)">版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b> · 更新公告在右侧竖签里</p>';
   h += '</main>';
+  h += notesDrawerHtml();
   app.innerHTML = h;
 
   var t;
@@ -2047,6 +2143,7 @@ function renderMain() {
   bindSectPanel(run);
   bindRestPanel(run);
   bindLegacyPanel();
+  bindNotesDrawer();
 }
 
 function swordPanelHtml(run) {
@@ -2174,9 +2271,10 @@ function bindSectPanel(run) {
 function restPanelHtml(run) {
   var cost = weaponCost();
   var h = '<div class="card" style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
-  h += '<button type="button" id="btn-rest" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600">' + (run.silver >= 12 ? "住店调息（12 两，体力 +65，过一日 · 只回体力不回血，伤靠丹养）" : "城隍庙凑合（免费，体力 +35，过一日 · 只回体力不回血，伤靠丹养）") + '</button>';
+  var restBonus = run.talentId === "huichun" ? 25 : 0;
+  h += '<button type="button" id="btn-rest" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600">' + (run.silver >= 12 ? "住店调息（12 两，体力 +" + (65 + restBonus) + "，过一日 · 只回体力不回血，伤靠丹养）" : "城隍庙凑合（免费，体力 +" + (35 + restBonus) + "，过一日 · 只回体力不回血，伤靠丹养）") + '</button>';
   h += '<button type="button" id="btn-pill" class="btn-sub" style="min-height:2.75rem;font-size:14px"' + (run.silver < 15 || run.pills >= 5 ? " disabled" : "") + '>买疗伤丹（15 两，现 ' + run.pills + '/5 颗）</button>';
-  var eatHealPct = run.originId === "herbalist" ? 50 : 35;
+  var eatHealPct = (run.originId === "herbalist" ? 50 : 35) + (run.talentId === "danxin" ? 15 : 0);
   h += '<button type="button" id="btn-eatpill" class="btn-sub" style="min-height:2.75rem;font-size:14px"' + (run.pills <= 0 || run.hp >= run.maxHp ? " disabled" : "") + '>吃疗伤丹（回血 ' + eatHealPct + '%，现 ' + run.pills + ' 颗' + (run.hp >= run.maxHp ? "，气血已满" : run.pills <= 0 ? "，囊中无丹" : "") + '）</button>';
   if (run.weaponIdx < WEAPONS.length - 1) {
     h += '<button type="button" id="btn-weapon" class="btn-sub" style="min-height:2.75rem;font-size:14px"' + (run.silver < cost ? " disabled" : "") + '>铁匠铺换剑：' + WEAPONS[run.weaponIdx + 1].name + '（' + cost + ' 两' + (run.originId === "smith" ? "，铸剑手七折" : "") + '）</button>';
@@ -2199,7 +2297,7 @@ function bindRestPanel(run) {
     applyOutcome({
       text: paid ? "客栈里泡了个热水澡，又吃了顿热乎饭菜，精神回了大半——可身上的伤该疼还疼：客栈管饭管觉，不管疗伤。气血，只能靠疗伤丹一点点养回来。" : "银子不够住店，你在城隍庙凑合了一夜。干草硌人、夜里又冷，体力只缓过来一小半；伤更是一点没好——没丹药，伤就只能这么拖着。",
       silver: paid ? -12 : 0,
-      stamina: paid ? 65 : 35
+      stamina: (paid ? 65 : 35) + (r.talentId === "huichun" ? 25 : 0)
     }, true);
     S.panel = null;
     render();
@@ -2215,8 +2313,8 @@ function bindRestPanel(run) {
   if (be) be.addEventListener("click", function () {
     var r = S.run;
     if (r.pills <= 0 || r.hp >= r.maxHp) return;
-    /* 与战斗里服丹同一规则：回血 35%，药师学徒 50% */
-    var heal = Math.min(Math.round(r.maxHp * (r.originId === "herbalist" ? 0.5 : 0.35)), r.maxHp - r.hp);
+    /* 与战斗里服丹同一规则：回血 35%，药师学徒 50%，天赋「丹心妙手」再 +15% */
+    var heal = Math.min(Math.round(r.maxHp * ((r.originId === "herbalist" ? 0.5 : 0.35) + (r.talentId === "danxin" ? 0.15 : 0))), r.maxHp - r.hp);
     S.run = Object.assign({}, r, { pills: r.pills - 1, hp: r.hp + heal, log: ["休整时服下一颗疗伤丹，盘膝调息，气血回升（+" + heal + "）。"].concat(r.log).slice(0, 40) });
     saveSoon(); render();
   });
@@ -2395,6 +2493,42 @@ function chapterDaysLeft(run) {
 function gateTrainThreshold(run) {
   return Math.max(20, 42 + (run.chapter || 0) * 2 - (S.meta.upgrades["jianxin"] || 0) * 8);
 }
+/* ================= v7.1：出关门槛按章节递进 =================
+   第 1 章：任意一档镖送达 或 练剑达标，二选一即可出关（新手关，先放人进来）；
+   第 2–3 章：任意档押镖送达 ＋ 练剑达标，两项都要过；
+   第 4 章起：收紧到只认险镖送达，练剑不再替代，安稳 / 寻常镖只结镖银。
+   所有写着门槛的地方（关口卡、路线页脚、步尽日志、押镖选档、结算文案）都走这里，不许各写各的。 */
+function gateMode(run) {
+  var c = run ? (run.chapter || 0) : 0;
+  if (c <= 0) return "or";
+  if (c <= 2) return "and";
+  return "risky";
+}
+function gateAnyDone(run) { return (run.escortsAny || 0) >= 1; }
+function gateRiskyDone(run) { return (run.escortsDone || 0) >= 1; }
+function gateTrainIsDone(run) { return !!run.gateTrainDone; }
+function gateMet(run) {
+  var m = gateMode(run);
+  if (m === "or") return gateAnyDone(run) || gateTrainIsDone(run);
+  if (m === "and") return gateAnyDone(run) && gateTrainIsDone(run);
+  return gateRiskyDone(run);
+}
+function gateTierCounts(run, tierId) {
+  /* 这一档镖送达了，算不算进本章出关门槛 */
+  return gateMode(run) === "risky" ? tierId === "risky" : true;
+}
+function gateProgressText(run) {
+  var m = gateMode(run);
+  if (m === "or") return "任意镖送达 " + Math.min(1, run.escortsAny || 0) + " / 1 趟 或 练剑达标（" + (gateTrainIsDone(run) ? "已达标 ✓" : "未达标") + "）——二选一即可出关";
+  if (m === "and") return "任意镖送达 " + Math.min(1, run.escortsAny || 0) + " / 1 趟 ＋ 练剑达标（" + (gateTrainIsDone(run) ? "已达标 ✓" : "未达标") + "）——两项都要过才能出关";
+  return "险镖送达 " + Math.min(1, run.escortsDone || 0) + " / 1 趟——本章起出关只认险镖";
+}
+function gateRuleText(run) {
+  var m = gateMode(run);
+  if (m === "or") return "第一章是新手关：任意一档镖送达，或练剑三剑达标，二选一就能出关——安稳镖也算数，不必一上来就拼险镖。";
+  if (m === "and") return "本章门槛：任意一档镖送达一趟，再加练剑三剑达标，两项都过才能出关——哪一档镖都算数，不必拼险镖。";
+  return "本章起门槛收紧：出关只认险镖送达——安稳镖、寻常镖送达只结镖银、不计趟数，练剑也替代不了。结算险镖半路的劫道者段位 +2，半路败北或弃镖即本世结束，传承只结算一半，没有重试。";
+}
 function chapterTabsHtml(run) {
   var cur = run.roadDone ? CHAPTERS.length : (run.chapter || 0);
   var chips = CHAPTERS.map(function (c, i) {
@@ -2424,7 +2558,10 @@ function consumeRouteStep(nodeId) {
   if (rt.visited.indexOf(nodeId) < 0) rt.visited.push(nodeId);
   rt.current = nodeId;
   rt.stepsLeft = Math.max(0, rt.stepsLeft - 1);
-  if (rt.stepsLeft <= 0) run.gatePhase = true;
+  if (rt.stepsLeft <= 0 && !run.gatePhase) {
+    run.gatePhase = true;
+    run.log = ["路线走完，步尽于此——本章出关门槛：" + gateProgressText(run) + "。"].concat(run.log).slice(0, 40);
+  }
   S.routeChoice = null;
   saveSoon();
 }
@@ -2432,7 +2569,9 @@ function clearChapter() {
   var run = S.run;
   if (!run) return;
   var ch = CHAPTERS[run.chapter || 0];
-  run.escortsDone = 0; /* 新一章重新计险镖趟数 */
+  run.escortsDone = 0; /* 新一章重新计门槛进度 */
+  run.escortsAny = 0;
+  run.gateTrainDone = false;
   if ((run.chapter || 0) >= CHAPTERS.length - 1) {
     run.roadDone = true;
     run.gatePhase = false;
@@ -2497,7 +2636,7 @@ function renderRoute() {
     (run.roadDone
       ? '<b>江湖路已走完</b>——华山论剑在等你。'
       : run.gatePhase
-        ? '<b>路线已走完</b>，只剩过关门槛：险镖送达 ' + (run.escortsDone || 0) + ' / 1 趟 · 本章限时余 <b style="color:var(--accent-ink)">' + daysLeft + ' 日</b>'
+        ? '<b>路线已走完</b>，只剩过关门槛：' + gateProgressText(run) + ' · 本章限时余 <b style="color:var(--accent-ink)">' + daysLeft + ' 日</b>'
         : '路线余 <b style="color:var(--gold)">' + rt.stepsLeft + ' 步</b> · 本章限时余 <b style="color:var(--accent-ink)">' + daysLeft + ' 日</b> · 每步耗体力 8、耗 1 日') +
     '</p></div>';
   if (S.chapterMsg) {
@@ -2507,11 +2646,15 @@ function renderRoute() {
     h += '<div class="card" style="margin-top:.75rem"><p class="font-cal" style="margin:0;text-align:center;font-size:22px;color:var(--gold)">✦ 八章尽过 · 华山论剑已开 ✦</p>' +
       '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">八段路线、八道门槛，你都一步一步走过来了。回主界面，登华山之巅，连胜三杰，夺「天下第一」。</p></div>';
   } else if (run.gatePhase) {
+    var gm = gateMode(run);
+    var gMet = gateMet(run);
     h += '<div class="card" style="margin-top:.75rem;border-color:var(--gold)">' +
       '<h3 class="font-cal" style="margin:0;font-size:22px">过关门槛</h3>' +
-      '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7">路线走完不算过关——<b>险镖送达 ' + (run.escortsDone || 0) + ' / 1 趟——出关只认险镖</b>：安稳镖、寻常镖送达只结镖银、不计趟数，练剑也替代不了。结算险镖半路的劫道者段位 +2，是真正的生死关；险镖半路败北或弃镖即本世结束，传承只结算一半，没有重试。</p>' +
+      '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7">路线走完不算过关——<b>' + gateProgressText(run) + '</b>。' + gateRuleText(run) + '</p>' +
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
-      '<button type="button" id="gate-escort" class="action-row"><span class="action-tile" style="background:#5b8c5a">镖</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">押镖过关</span><span style="display:block;font-size:12px;color:var(--dim)">接一趟险镖送达才算过关（险镖送达 ' + (run.escortsDone || 0) + ' / 1 趟）；安稳 / 寻常镖只赚银两</span></span></button>' +
+      '<button type="button" id="gate-escort" class="action-row"><span class="action-tile" style="background:#5b8c5a">镖</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">押镖过关</span><span style="display:block;font-size:12px;color:var(--dim)">' + (gm === "risky" ? "接一趟险镖送达才算过关（险镖送达 " + Math.min(1, run.escortsDone || 0) + " / 1 趟）；安稳 / 寻常镖只赚银两" : "任意一档镖送达都算数（已送达 " + Math.min(1, run.escortsAny || 0) + " / 1 趟）") + '</span></span></button>' +
+      (gm !== "risky" ? '<button type="button" id="gate-train" class="action-row"><span class="action-tile" style="background:var(--gold)">剑</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">练剑验关</span><span style="display:block;font-size:12px;color:var(--dim)">瀑布下出三剑，修为合计 ≥ ' + gateTrainThreshold(run) + ' 即达标（' + (gateTrainIsDone(run) ? "已达标 ✓" : "尚未达标") + '）；没到线即闯关失败，本世结束</span></span></button>' : '') +
+      '<button type="button" id="gate-exit" class="btn-accent font-cal"' + (gMet ? "" : " disabled") + ' style="min-height:3.25rem;font-size:20px;letter-spacing:.3em;text-indent:.3em' + (gMet ? "" : ";opacity:.45") + '">' + (gMet ? "出 关 · 进下一章" : "出关（门槛未达成）") + '</button>' +
       '</div></div>';
   } else {
     /* 邻接路线图：分层节点 + 连线，金边可点、灰线不可点、未走作废 */
@@ -2587,7 +2730,9 @@ function renderRoute() {
     h += '</div>';
   }
   h += '<button type="button" id="route-back" class="btn-plain" style="margin-top:.75rem;min-height:2.5rem;font-size:12px">回主界面</button>';
+  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;color:var(--dim)">本章门槛：' + gateProgressText(run) + ' · 版本 ' + GAME_VERSION + '</p>';
   h += '</main>';
+  h += notesDrawerHtml();
   app.innerHTML = h;
   app.querySelectorAll("[data-node]").forEach(function (el) {
     el.addEventListener("click", function () { onRouteNode(el.getAttribute("data-node")); });
@@ -2626,7 +2771,23 @@ function renderRoute() {
     S.screen = "escort";
     render();
   });
+  var gt = document.getElementById("gate-train");
+  if (gt) gt.addEventListener("click", function () {
+    S.chapterMsg = "";
+    S.gateTrain = true;
+    S.screen = "train";
+    render();
+  });
+  var gx = document.getElementById("gate-exit");
+  if (gx) gx.addEventListener("click", function () {
+    if (!S.run || !gateMet(S.run)) return;
+    S.chapterMsg = "";
+    clearChapter();
+    S.screen = "route";
+    render();
+  });
   document.getElementById("route-back").addEventListener("click", function () { S.screen = "main"; render(); });
+  bindNotesDrawer();
 }
 
 /* ================= 事件界面 ================= */
@@ -2773,7 +2934,7 @@ function renderTrain() {
   var results = [];
   var center = 30 + rng() * 40;
   var lastText = S.gateTrain
-    ? "过关练剑——这一关的门槛：三剑修为合计 ≥ " + gateTrainThreshold(run) + "。达不到，本世就到此为止。出三剑，看能劈开几分水流。"
+    ? "过关练剑——本章门槛：" + gateProgressText(run) + "；练剑这一项要三剑修为合计 ≥ " + gateTrainThreshold(run) + "。达不到线，本世就到此为止。出三剑，看能劈开几分水流。"
     : "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。";
   var busy = false;
   var staminaCost = run.originId === "village" ? 14 : 20;
@@ -2855,7 +3016,7 @@ function renderTrain() {
     if (S.gateTrain) {
       var th = gateTrainThreshold(run);
       gateLine = total >= th
-        ? '<p style="margin:0;text-align:center;font-size:14px;color:#3f6b3e">三剑合计 ' + total + '，过了达标线 ' + th + '——收功即过关！</p>'
+        ? '<p style="margin:0;text-align:center;font-size:14px;color:#3f6b3e">三剑合计 ' + total + '，过了达标线 ' + th + '——练剑这一项达标了！' + (gateMode(run) === "or" ? "第一章二选一，收功后回关口点「出关」即可进下一章。" : "收功后回关口，还差押镖送达一趟，两项齐了「出关」才会点亮。") + '</p>'
         : '<p style="margin:0;text-align:center;font-size:14px;color:var(--accent-ink)">三剑合计 ' + total + '，没到过关达标线 ' + th + '——收功即算闯关失败，本世结束，传承只结算一半。</p>';
     }
     actEl.innerHTML = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
@@ -2877,7 +3038,11 @@ function renderTrain() {
         if (total >= th2) {
           var okG = applyOutcome({ text: "过关练剑，三剑修为合计 " + total + "，过了 " + th2 + " 的达标线。瀑布之下练剑一日，剑术修为 +" + gain + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
           if (!okG) return;
-          clearChapter();
+          S.run.gateTrainDone = true;
+          S.chapterMsg = gateMet(S.run)
+            ? "练剑达标——本章门槛已全部达成，「出关」按钮点亮了，点它进下一章。"
+            : "练剑达标 ✓——还差一项：" + gateProgressText(S.run) + "。";
+          saveSoon();
           S.screen = "route";
           render();
           return;
@@ -2903,7 +3068,7 @@ function renderTrain() {
    段与段之间会遇岔路 / 探子 / 涨水 / 地头蛇四类抉择，或劫道者拦路。
    镖银随抉择与货物完好度动态浮动，送达按「当前镖银 × 货物完好度」结算。
    山贼可打、可谈判买路、可凭名声威慑；成名高手只能生死战或弃镖。
-   失败要被抢、赔货主（60~80 两）、跌名声。出关结算只认险镖送达。 */
+   失败要被抢、赔货主（60~80 两）、跌名声。出关门槛按章节递进，见 gateMode / gateProgressText。 */
 var ESCORT_TIERS = [
   { id: "safe", name: "安稳镖", mult: 0.7, stamina: 18, segs: 3, tierDelta: -1, ambushBase: 0.3, desc: "走官道大路，共 3 段路，镖银薄些，胜在稳当。", risk: "劫道的多是毛贼 · 输了被抢、赔货主、跌名声", journeyNote: "官道平坦，往来人多，顶多遇上几个毛贼。" },
   { id: "normal", name: "寻常镖", mult: 1.0, stamina: 24, segs: 4, tierDelta: 0, ambushBase: 0.5, desc: "穿山过林的寻常镖路，共 4 段路，镖银公道。", risk: "山贼劫道 · 输了被抢、赔货主、跌名声", journeyNote: "山道两侧林深草密，留神劫镖的。" },
@@ -2911,6 +3076,11 @@ var ESCORT_TIERS = [
 ];
 function escortTierDef(id) {
   return ESCORT_TIERS.find(function (x) { return x.id === id; }) || ESCORT_TIERS[1];
+}
+/* v7.1：天赋「行路无阻」——押镖体力消耗 -30%，选档显示、够不够、实扣、退还都按这个数算 */
+function escortStaminaCost(run, tier) {
+  if (!tier) return 0;
+  return run && run.talentId === "xinglu" ? Math.max(1, Math.round(tier.stamina * 0.7)) : tier.stamina;
 }
 function startJourney(tier) {
   S.escortJourney = {
@@ -2987,8 +3157,10 @@ function deliverJourney() {
   if (!ok) return;
   var nr = S.run;
   var gained = nr.silver - before.silver;
+  nr.escortsAny = (nr.escortsAny || 0) + 1;
   if (isRisky) nr.escortsDone = (nr.escortsDone || 0) + 1;
-  var gateClear = wasGate && isRisky;
+  var counts = gateTierCounts(nr, j.tierId);
+  var gateClear = wasGate && gateMet(nr);
   S.gateEscort = false;
   saveSoon();
   showSummary({
@@ -2996,11 +3168,11 @@ function deliverJourney() {
     title: "押镖 · " + j.tierName,
     text: "镖车送达，货主当面验货：货物完好 " + j.cargo + "%，按约结清镖银 " + gained + " 两。这一趟 " + j.segs + " 段路，总算没白走。",
     deltas: summaryDeltas(before, nr),
-    notes: isRisky
-      ? ["险镖送达 " + Math.min(1, nr.escortsDone || 0) + " / 1 趟——出关只认险镖。" + (gateClear ? "点「继续」即过关，进下一章。" : "")]
-      : ["这是" + j.tierName + "：只结镖银，不计出关趟数——出关只认险镖送达。"]
+    notes: [counts
+      ? "这一趟计入本章出关门槛——" + gateProgressText(nr) + "。" + (gateClear ? "门槛已全部达成，点「继续」回关口，「出关」按钮已经点亮。" : gateMode(nr) === "and" ? "还差练剑达标一项。" : "")
+      : "这是" + j.tierName + "：只结镖银，不计出关趟数——" + gateProgressText(nr) + "。"]
   }, function () {
-    if (gateClear) { clearChapter(); S.screen = "route"; render(); return; }
+    if (gateClear) S.chapterMsg = "押镖送达——本章门槛已全部达成，「出关」按钮点亮了，点它进下一章。";
     S.screen = wasGate ? "route" : "main";
     render();
   });
@@ -3009,7 +3181,7 @@ function abandonJourney() {
   var j = S.escortJourney;
   var run = S.run;
   if (!j || !run) { S.screen = "main"; render(); return; }
-  if (j.tierId === "risky" && S.gateEscort) {
+  if (j.tierId === "risky" && S.gateEscort && gateMode(run) === "risky") {
     S.escortJourney = null;
     S.escortTier = null;
     S.gateEscort = false;
@@ -3197,14 +3369,17 @@ function renderEscort() {
     var hs = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
       '<h2 class="font-cal" style="margin:0;font-size:24px">押镖上路</h2>' +
       '<p style="margin:.5rem 0 0;font-size:15px;line-height:1.7">龙门镖局有三趟镖等着人接。一趟镖分几段路走，路上全是抉择——镖银越厚，半路越凶险。接哪趟，你自己掂量。</p>' +
-      (S.gateEscort ? '<p style="margin:.5rem 0 0;border-radius:6px;background:color-mix(in srgb, var(--accent) 10%, transparent);padding:.5rem;font-size:13px;line-height:1.7;color:var(--accent-ink)">这是过关押镖：<b>险镖送达 ' + (run.escortsDone || 0) + ' / 1 趟——出关只认险镖</b>，安稳镖、寻常镖送达只结镖银、不计趟数；结算险镖的劫道者段位 +2，半路败北或弃镖 = 闯关失败，本世结束，传承只结算一半。</p>' : '') +
+      (S.gateEscort ? '<p style="margin:.5rem 0 0;border-radius:6px;background:color-mix(in srgb, var(--accent) 10%, transparent);padding:.5rem;font-size:13px;line-height:1.7;color:var(--accent-ink)">这是过关押镖：<b>' + gateProgressText(run) + '</b>。' + (gateMode(run) === "risky" ? "结算险镖的劫道者段位 +2，半路败北或弃镖 = 闯关失败，本世结束，传承只结算一半。" : "任意一档送达都计入趟数；前三章押镖败北只赔货主、跌名声，养好伤还能再来。") + '</p>' : '') +
       '<div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">';
     ESCORT_TIERS.forEach(function (t) {
-      var afford = run.stamina >= t.stamina;
+      var cost = escortStaminaCost(run, t);
+      var afford = run.stamina >= cost;
+      var counts = gateTierCounts(run, t.id);
       hs += '<button type="button" class="choice-btn" data-tier="' + t.id + '"' + (afford ? "" : " disabled") + ' style="' + (afford ? "" : "opacity:.45;") + '">' +
-        '<span style="font-size:16px;font-weight:600">' + t.name + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--gold)">镖银约 ' + escortPay(t.mult) + ' 两 · 体力 -' + t.stamina + ' · 共 ' + t.segs + ' 段路</span>' +
+        '<span style="font-size:16px;font-weight:600">' + t.name + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--gold)">镖银约 ' + escortPay(t.mult) + ' 两 · 体力 -' + cost + (cost !== t.stamina ? '（行路无阻 -30%）' : '') + ' · 共 ' + t.segs + ' 段路</span>' +
+        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:' + (counts ? "#3f6b3e" : "var(--dim)") + '">' + (S.gateEscort ? (counts ? "这一档送达计入本章出关门槛。" : "这一档送达不计入本章出关门槛，只结镖银。") : "") + '</span>' +
         '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--dim)">' + t.desc + '</span>' +
-        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--accent-ink)">' + t.risk + (afford ? "" : " · 体力不足") + '</span></button>';
+        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--accent-ink)">' + ((t.id === "risky" && S.gateEscort && gateMode(run) !== "risky") ? "成名高手劫道（带蓄力重击）· 前三章：败北或弃镖只赔货主、跌名声，不结束本世" : t.risk) + (afford ? "" : " · 体力不足") + '</span></button>';
     });
     hs += '</div>' +
       '<button type="button" id="esc-cancel" class="btn-plain" style="margin-top:.5rem;min-height:2.5rem;font-size:12px">这趟不走了，回去</button>' +
@@ -3213,9 +3388,10 @@ function renderEscort() {
     app.querySelectorAll("[data-tier]").forEach(function (b) {
       b.addEventListener("click", function () {
         var t2 = escortTierDef(b.getAttribute("data-tier"));
-        if (!t2 || !S.run || S.run.stamina < t2.stamina) return;
+        var cost2 = escortStaminaCost(S.run, t2);
+        if (!t2 || !S.run || S.run.stamina < cost2) return;
         S.escortTier = t2.id;
-        S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina - t2.stamina, 0, 100) });
+        S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina - cost2, 0, 100) });
         startJourney(t2);
         saveSoon();
         render();
@@ -3266,7 +3442,7 @@ function renderEscort() {
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     if (j.ambushKind === "elite") {
       h += '<button type="button" class="choice-btn" data-jambush="0"><span style="font-size:16px;font-weight:600">拔剑，生死一战</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">成名高手不谈买卖——赢了继续送镖，输了就是死</span></button>' +
-        '<button type="button" class="choice-btn" data-jambush="1"><span style="font-size:16px;font-weight:600">弃镖脱身</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--accent-ink)">' + (S.gateEscort ? "这是结算险镖：弃镖 = 闯关失败，本世结束" : "丢镖赔货主（60~80 两）、名声 -5") + '</span></button>';
+        '<button type="button" class="choice-btn" data-jambush="1"><span style="font-size:16px;font-weight:600">弃镖脱身</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--accent-ink)">' + (S.gateEscort && gateMode(run) === "risky" ? "这是结算险镖：弃镖 = 闯关失败，本世结束" : "丢镖赔货主（60~80 两）、名声 -5") + '</span></button>';
     } else {
       var tollB = Math.max(5, Math.round(j.pay * 0.2));
       h += '<button type="button" class="choice-btn" data-jambush="0"><span style="font-size:16px;font-weight:600">拔剑迎战</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">打赢了不用花钱；输了被抢、赔货主、跌名声</span></button>' +
@@ -3317,7 +3493,7 @@ function renderEscort() {
   function setHold(v) {
     holding = v;
     holdBtn.textContent = v ? "疾 驰 中…" : "按 住 赶 路";
-    holdBtn.style.background = v ? "var(--accent-ink)" : "var(--accent)";
+    holdBtn.style.filter = v ? "brightness(.85)" : "";
   }
   holdBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); setHold(true); });
   ["pointerup", "pointerleave", "pointercancel"].forEach(function (evName) {
@@ -3326,7 +3502,7 @@ function renderEscort() {
   holdBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   document.getElementById("esc-cancel").addEventListener("click", function () {
     var tier = escortTierDef(j.tierId);
-    S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina + tier.stamina, 0, 100) });
+    S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina + escortStaminaCost(S.run, tier), 0, 100) });
     S.escortJourney = null;
     S.escortTier = null;
     saveSoon();
@@ -3345,13 +3521,14 @@ function renderCombat() {
   var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
   var tDef = talent(run.talentId);
   var counter = counterInfo(tech.style, enemy.style);
-  var pillHealPct = run.originId === "herbalist" ? 0.5 : 0.35;
+  var pillHealPct = (run.originId === "herbalist" ? 0.5 : 0.35) + (run.talentId === "danxin" ? 0.15 : 0);
 
   var st = {
     eHp: enemy.hp, pHp: run.hp, pills: run.pills,
     phase: "attack", round: 0, msg: spec.intro,
     critCenter: 30 + rng() * 40, blockStart: 40 + rng() * 24,
     crits: 0, ended: false, defendDone: false, shifted: false,
+    defendStart: 0, defendNote: "",
     guard: enemy.guardMax, feedback: null, exposed: false,
     telegraph: false, pendingRush: false, rushTurn: false, defendCount: 0, busy: false
   };
@@ -3434,13 +3611,21 @@ function renderCombat() {
       zone1.style.display = ""; zone2.style.display = "none";
       zone1.style.left = st.blockStart + "%"; zone1.style.width = bw + "%";
       zone1.style.background = "#7fb069"; zone1.style.opacity = ".7";
-      tipEl.textContent = st.rushTurn ? "重击来了！红针进入绿色区域时格挡（红区是这一刀的落点）——没有完美格挡，挡住也要吃伤" : "红针进入绿色区域时格挡：绿区减伤、正中核心吃 20% 伤害换反击——没有完美格挡";
+      tipEl.textContent = st.rushTurn ? "重击来了！红针左右往返走，进入绿色区域时格挡（红区是这一刀的落点）——左右两边都算数，没有完美格挡，挡住也要吃伤" : "红针左右往返走，进入绿色区域时格挡：左右两边都算数——绿区减伤、正中核心吃 20% 伤害换反击，没有完美格挡";
       mainBtn.textContent = "格 挡";
       mainBtn.setAttribute("aria-label", "格挡");
     }
     if (st.telegraph && st.phase === "attack") {
       teleEl.style.display = "";
       teleEl.textContent = "⚠ " + enemy.name + "正在蓄力——下一招是重击：伤害大增，但格挡区会变宽，挡住核心能借力重创他的架势（仍要吃下 20% 伤害）。";
+    } else if (st.phase === "defend" && st.defendNote) {
+      /* v7.2：格挡区变位后持续显示新位置方向，直到这一招挡完 */
+      teleEl.style.display = "";
+      teleEl.textContent = st.defendNote;
+    } else if (st.phase === "defend" && enemy.style === "诡" && !st.shifted) {
+      /* v7.2：变位提前预警——还没变之前就说清楚会变、往哪看、什么时候挡 */
+      teleEl.style.display = "";
+      teleEl.textContent = "⚠ 预警：" + enemy.name + "剑路诡谲——这一招的格挡区会在红针过半时变位一次！先别急着挡：变位后上方会标明新位置在针的左边还是右边，红针会左右往返走，等它走到新绿区再挡，左右都能防住。";
     } else teleEl.style.display = "none";
     if (st.exposed) {
       exposedEl.style.display = "";
@@ -3501,7 +3686,10 @@ function renderCombat() {
     var speed = st.phase === "attack"
       ? (run.equippedTech === "kuangfeng" ? 0.215 : 0.172) * (run.talentId === "jifeng" ? 0.85 : 1)
       : 100 / (enemy.speed * (st.rushTurn ? 1.18 : 1));
-    needle = trackAnim(makeNeedle(speed, st.phase === "attack" ? "pingpong" : "sweep"));
+    /* v7.2：防御针改左右往返（pingpong）——以前是单向扫过，格挡区一旦变位到针身后
+       就再也够不着，只能往右追、往左防不住。现在针左右都走，绿区在哪边都能等到。 */
+    needle = trackAnim(makeNeedle(speed, "pingpong"));
+    if (st.phase === "defend") st.defendStart = performance.now();
     needle.start(function (p) {
       lastPos = p;
       needleEl.style.left = "calc(" + p + "% - 1px)";
@@ -3510,10 +3698,17 @@ function renderCombat() {
           st.shifted = true;
           st.blockStart = 28 + rng() * 42;
           st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.3));
-          setMsg("对方剑路诡谲——格挡区忽然变位了！但他强行变位，架势已乱（架势 -30%），看清再挡！");
+          /* 变位后重新给满反应时间，并标明新位置在针的哪一侧、等针往哪走 */
+          st.defendStart = performance.now();
+          var newCenter = st.blockStart + blockWidth() / 2;
+          var side = newCenter < p ? "左" : "右";
+          st.defendNote = "⚠ 格挡区已变位——新位置在红针的" + side + "侧。别慌：红针会左右往返走，等它走到新绿区再点格挡，" + side + "边一样防得住。这一招的反应时间已重新给满。";
+          setMsg("对方剑路诡谲——格挡区变位了！新位置在针的" + side + "侧（上方有预警）。他强行变位，架势已乱（架势 -30%）；针会往返走回来，看清再挡！");
           paintAll();
         }
-        if (p >= 99.5) resolveDefend(null);
+        /* 防御时限：针往返足够多趟还没挡，才算没来得及（变位后从变位时刻重新计时） */
+        var defendWindow = enemy.speed * (st.rushTurn ? 2.8 : 2.5);
+        if (performance.now() - st.defendStart > defendWindow) resolveDefend(null);
       }
     });
   }
@@ -3535,6 +3730,7 @@ function renderCombat() {
     st.blockStart = 40 + rng() * 24;
     st.defendDone = false;
     st.shifted = false;
+    st.defendNote = "";
     st.phase = "attack";
     setMsg(prefix + (rushNext ? enemy.name + "沉腰蓄力——下一招是蓄力重击！伤害大增，但格挡区会变宽，挡住核心能重创他的架势。" : "轮到你出剑——盯住破绽！"));
     paintAll();
@@ -3543,6 +3739,7 @@ function renderCombat() {
   function beginDefend() {
     st.defendDone = false;
     st.shifted = false;
+    st.defendNote = "";
     st.rushTurn = st.pendingRush;
     st.pendingRush = false;
     st.defendCount += 1;
@@ -3652,11 +3849,13 @@ function renderCombat() {
     }
     var label;
     if (tapPos === null) {
-      taken = Math.round(taken * 1.15);
+      /* v7.2：这一招若已变过位，超时没挡住不再加罚——变位本身就是对方的 trick，不双重惩罚 */
+      if (!st.shifted) taken = Math.round(taken * 1.15);
       label = isRush ? "蓄力重击及体，你没来得及格挡（-" + taken + "）！" : "杀气及体，你没来得及格挡（-" + taken + "）！";
       showFeedback("hurt", "未挡住！", "player", taken);
     } else {
-      label = tapPos < st.blockStart ? "格挡太早，刀锋擦身而过（-" + taken + "）。" : "格挡太迟（-" + taken + "）！";
+      /* v7.2：针左右往返，早晚文案按针与绿区的相对位置说清，不再误导成只能往右 */
+      label = tapPos < st.blockStart ? "针还没走到绿区就挡了——早了一步（-" + taken + "）。等针走进绿区再挡。" : "针已经走过绿区才挡——迟了一步（-" + taken + "）。针会往返走回来，下趟看准再挡。";
       showFeedback("hurt", tapPos < st.blockStart ? "太早了" : "太迟了", "player", taken);
     }
     applyPlayerHit(taken, label);
@@ -3692,7 +3891,7 @@ function renderCombat() {
   });
   if (fleeBtn) fleeBtn.addEventListener("click", function () {
     if (st.phase !== "attack" || st.ended || st.busy) return;
-    var fleeChance = 0.45 + run.body * 0.02 + (run.originId === "street" ? 0.25 : 0);
+    var fleeChance = 0.45 + run.body * 0.02 + (run.originId === "street" ? 0.25 : 0) + (run.talentId === "qingshen" ? 0.2 : 0);
     if (rng() < fleeChance) { finish("fled", "你虚晃一剑，抽身退走。"); return; }
     hideFeedback();
     var taken = Math.round(enemy.atk * (counter.good === false ? 1.15 : 1));
