@@ -206,14 +206,15 @@ var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v));};
 var rng = Math.random;
 
 /* ================= 版本号（写死在游戏里，随存档一起保存，不能丢） =================
-   当前版本：v7.3
+   当前版本：v7.4
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v7.3";
+var GAME_VERSION = "v7.4";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
+var VERSION_NOTES = "v7.4：险镖单段基础拦截15%，整趟基础约47.8%，风险最高35%一段；选档与赶路显示实际概率。v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
 var VERSION_LOG = [
+{ v: "v7.4", items: ["诡剑每次防御60%概率变位，重击敌人每轮35%概率蓄力，均保留预警。", "修正奇遇防重复时总选池中第一项的偏置。", "险镖基础单段拦截15%，前四段各抽一次，整趟基础约47.8%；选择可调整风险，单段最高35%。", "三档选档卡标明单段与整趟基础概率；不再声称险镖必遇高手。"] },
 { v: "v7.3", items: ["剑骨天成覆盖所有剑术修为奖励，练剑预览与实际到账一致。", "满血禁用战斗服丹，回血提示按实际恢复量显示；同归于尽不再误判胜利。", "切到后台暂停时机条与防御倒计时，返回后继续。"] },
 { v: "v7.2", items: ["战斗防御修复：格挡区变位提前预警，防御针改左右往返，左右都能防住，变位后反应时间重新给满。"] },
 { v: "v7.1", items: ["出关门槛按章节递进：第 1 章任意镖或练剑二选一，第 2–3 章两项都过，第 4 章起才只认险镖。", "更新公告移入右侧竖签抽屉，主界面只留版本徽章。", "主按钮改朱红渐变印章风，选卡加「已选」徽章，按钮带按压回弹。", "出身新增「随机出身 · 交给天意」。", "天赋池扩到 10 个，新增轻身提纵、丹心妙手、回春体魄、行路无阻。"] },
@@ -2349,7 +2350,7 @@ function doWander() {
   var avail = EVENTS.filter(function (e) { return !e.when || e.when(run); });
   var ev = avail[Math.floor(rng() * avail.length)];
   if (ev && ev.id === S.lastEventId && avail.length > 1) {
-    ev = avail.find(function (e) { return e.id !== S.lastEventId; }) || ev;
+    ev = pick(avail.filter(function (e) { return e.id !== S.lastEventId; }), rng);
   }
   if (!ev) return;
   S.lastEventId = ev.id;
@@ -2605,7 +2606,7 @@ function onRouteNode(nodeId) {
     var availEv = EVENTS.filter(function (e) { return !e.when || e.when(run); });
     var ev = availEv[Math.floor(rng() * availEv.length)];
     if (!ev) { S.routeChoice = { nodeId: nodeId, type: "train" }; render(); return; }
-    if (ev.id === S.lastEventId && availEv.length > 1) ev = availEv.find(function (e) { return e.id !== S.lastEventId; }) || ev;
+    if (ev.id === S.lastEventId && availEv.length > 1) ev = pick(availEv.filter(function (e) { return e.id !== S.lastEventId; }), rng);
     S.lastEventId = ev.id;
     S.currentEvent = ev;
     S.pickedChoice = null;
@@ -3077,7 +3078,7 @@ function renderTrain() {
 var ESCORT_TIERS = [
   { id: "safe", name: "安稳镖", mult: 0.7, stamina: 18, segs: 3, tierDelta: -1, ambushBase: 0.3, desc: "走官道大路，共 3 段路，镖银薄些，胜在稳当。", risk: "劫道的多是毛贼 · 输了被抢、赔货主、跌名声", journeyNote: "官道平坦，往来人多，顶多遇上几个毛贼。" },
   { id: "normal", name: "寻常镖", mult: 1.0, stamina: 24, segs: 4, tierDelta: 0, ambushBase: 0.5, desc: "穿山过林的寻常镖路，共 4 段路，镖银公道。", risk: "山贼劫道 · 输了被抢、赔货主、跌名声", journeyNote: "山道两侧林深草密，留神劫镖的。" },
-  { id: "risky", name: "险镖", mult: 2.0, stamina: 32, segs: 5, tierDelta: 1, ambushBase: 0.85, desc: "贵重镖货，共 5 段路，镖银翻倍——消息早走漏出去了。", risk: "成名高手劫道（结算险镖段位 +2，带蓄力重击）· 生死战：输了暴毙，弃镖 = 闯关失败", journeyNote: "这趟货太扎眼，半路必有成名高手拦道——留神！" }
+  { id: "risky", name: "险镖", mult: 2.0, stamina: 32, segs: 5, tierDelta: 1, ambushBase: 0.15, desc: "贵重镖货，共 5 段路，镖银翻倍——消息早走漏出去了。", risk: "成名高手劫道（结算险镖段位 +2，带蓄力重击）· 生死战：输了暴毙，弃镖 = 闯关失败", journeyNote: "这趟货太扎眼，途中可能遇到成名高手，并非每趟必遇——留神！" }
 ];
 function escortTierDef(id) {
   return ESCORT_TIERS.find(function (x) { return x.id === id; }) || ESCORT_TIERS[1];
@@ -3086,6 +3087,13 @@ function escortTierDef(id) {
 function escortStaminaCost(run, tier) {
   if (!tier) return 0;
   return run && run.talentId === "xinglu" ? Math.max(1, Math.round(tier.stamina * 0.7)) : tier.stamina;
+}
+function journeyAmbushChance(tier, riskPlus) {
+  return clamp(tier.ambushBase + (riskPlus || 0), 0.05, tier.id === "risky" ? 0.35 : 0.95);
+}
+function escortOddsText(tier) {
+  var total = (1 - Math.pow(1 - tier.ambushBase, tier.segs - 1)) * 100;
+  return "每段基础拦截 " + Math.round(tier.ambushBase * 100) + "% · 前 " + (tier.segs - 1) + " 段独立抽取 · 整趟至少一次约 " + total.toFixed(1) + "%（基础值）；岔路和探子选择会调整后续风险" + (tier.id === "risky" ? "，单段范围5%–35%" : "，单段范围5%–95%") + "。";
 }
 function startJourney(tier) {
   S.escortJourney = {
@@ -3099,6 +3107,7 @@ function journeyChips(j) {
   return '<div style="margin-top:.75rem;display:flex;flex-wrap:wrap;gap:.375rem">' +
     '<span style="border:1px solid var(--gold);border-radius:999px;background:var(--surface-2);padding:2px .6rem;font-size:13px">当前镖银 <b>' + j.pay + ' 两</b></span>' +
     '<span style="border:1px solid var(--border);border-radius:999px;background:var(--surface-2);padding:2px .6rem;font-size:13px">货物完好 <b>' + j.cargo + '%</b></span>' +
+    '<span style="border:1px solid var(--border);border-radius:999px;background:var(--surface-2);padding:2px .6rem;font-size:13px">后续单段拦截 ' + Math.round(journeyAmbushChance(escortTierDef(j.tierId), j.riskPlus) * 100) + '%</span>' +
     '<span style="border:1px solid var(--border);border-radius:999px;background:var(--surface-2);padding:2px .6rem;font-size:13px">第 <b>' + Math.min(j.seg, j.segs) + ' / ' + j.segs + ' 段</b></span></div>';
 }
 function journeyNextSegment(note) {
@@ -3124,7 +3133,7 @@ function journeyTravelDone() {
   if (!j) return;
   if (j.seg >= j.segs) { deliverJourney(); return; }
   var tier = escortTierDef(j.tierId);
-  var ambushP = clamp(tier.ambushBase + j.riskPlus, 0.05, 0.95);
+  var ambushP = journeyAmbushChance(tier, j.riskPlus);
   var roll = rng();
   if (roll < ambushP) {
     j.phase = "ambush";
@@ -3383,6 +3392,7 @@ function renderEscort() {
       hs += '<button type="button" class="choice-btn" data-tier="' + t.id + '"' + (afford ? "" : " disabled") + ' style="' + (afford ? "" : "opacity:.45;") + '">' +
         '<span style="font-size:16px;font-weight:600">' + t.name + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--gold)">镖银约 ' + escortPay(t.mult) + ' 两 · 体力 -' + cost + (cost !== t.stamina ? '（行路无阻 -30%）' : '') + ' · 共 ' + t.segs + ' 段路</span>' +
         '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:' + (counts ? "#3f6b3e" : "var(--dim)") + '">' + (S.gateEscort ? (counts ? "这一档送达计入本章出关门槛。" : "这一档送达不计入本章出关门槛，只结镖银。") : "") + '</span>' +
+        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--dim)">' + escortOddsText(t) + '</span>' +
         '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--dim)">' + t.desc + '</span>' +
         '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--accent-ink)">' + ((t.id === "risky" && S.gateEscort && gateMode(run) !== "risky") ? "成名高手劫道（带蓄力重击）· 前三章：败北或弃镖只赔货主、跌名声，不结束本世" : t.risk) + (afford ? "" : " · 体力不足") + '</span></button>';
     });
@@ -3528,14 +3538,15 @@ function renderCombat() {
   var counter = counterInfo(tech.style, enemy.style);
   var pillHealPct = (run.originId === "herbalist" ? 0.5 : 0.35) + (run.talentId === "danxin" ? 0.15 : 0);
 
+  var firstRush = !!spec.bossRush && rng() < 0.35;
   var st = {
     eHp: enemy.hp, pHp: run.hp, pills: run.pills,
     phase: "attack", round: 0, msg: spec.intro,
     critCenter: 30 + rng() * 40, blockStart: 40 + rng() * 24,
     crits: 0, ended: false, defendDone: false, shifted: false,
-    defendElapsed: 0, defendNote: "",
+    defendElapsed: 0, defendNote: "", shiftPlanned: false,
     guard: enemy.guardMax, feedback: null, exposed: false,
-    telegraph: false, pendingRush: false, rushTurn: false, defendCount: 0, busy: false
+    telegraph: firstRush, pendingRush: firstRush, rushTurn: false, defendCount: 0, busy: false
   };
   var critHalfBase = 3.4 + tech.crit + run.intent * 0.7;
   var critHalf = critHalfBase / 2; /* v6.1：金色完美区宽度减半，金不好打了 */
@@ -3627,7 +3638,7 @@ function renderCombat() {
       /* v7.2：格挡区变位后持续显示新位置方向，直到这一招挡完 */
       teleEl.style.display = "";
       teleEl.textContent = st.defendNote;
-    } else if (st.phase === "defend" && enemy.style === "诡" && !st.shifted) {
+    } else if (st.phase === "defend" && enemy.style === "诡" && st.shiftPlanned && !st.shifted) {
       /* v7.2：变位提前预警——还没变之前就说清楚会变、往哪看、什么时候挡 */
       teleEl.style.display = "";
       teleEl.textContent = "⚠ 预警：" + enemy.name + "剑路诡谲——这一招的格挡区会在红针过半时变位一次！先别急着挡：变位后上方会标明新位置在针的左边还是右边，红针会左右往返走，等它走到新绿区再挡，左右都能防住。";
@@ -3700,7 +3711,7 @@ function renderCombat() {
       needleEl.style.left = "calc(" + p + "% - 1px)";
       if (st.phase === "defend" && !st.feedback && !st.busy) {
         st.defendElapsed += dt;
-        if (enemy.style === "诡" && p > 45 && !st.shifted && !st.defendDone && !st.ended) {
+        if (enemy.style === "诡" && st.shiftPlanned && p > 45 && !st.shifted && !st.defendDone && !st.ended) {
           st.shifted = true;
           st.blockStart = 28 + rng() * 42;
           st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.3));
@@ -3728,7 +3739,7 @@ function renderCombat() {
     setTimeout(function () { handleCombatEnd({ type: type, hp: hp, pills: pl, crits: cr }); }, 800);
   }
   function nextRound(prefix) {
-    var rushNext = !!spec.bossRush && st.defendCount % 3 === 2;
+    var rushNext = !!spec.bossRush && rng() < 0.35;
     st.pendingRush = rushNext;
     st.telegraph = rushNext;
     st.round += 1;
@@ -3743,6 +3754,7 @@ function renderCombat() {
     startNeedle();
   }
   function beginDefend() {
+    st.shiftPlanned = enemy.style === "诡" && rng() < 0.6;
     st.defendDone = false;
     st.shifted = false;
     st.defendNote = "";
