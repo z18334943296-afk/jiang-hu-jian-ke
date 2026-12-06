@@ -197,13 +197,13 @@ var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v));};
 var rng = Math.random;
 
 /* ================= 版本号（写死在游戏里，随存档一起保存，不能丢） =================
-   当前版本：v6
+   当前版本：v6.1
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v6";
+var GAME_VERSION = "v6.1";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v6 大改动：江湖改走路线了——照着关卡制重做整条主线。八章线性江湖路（初入江湖 → 小镇扬名 → 镖路风波 → 门派试炼 → 恩怨了结 → 塞北江南 → 武林大会 → 华山之巅），不可跳关；主界面与路线页顶部常驻关卡签，已过青色、当前金色、未解锁灰色。每章先走一段固定步数的邻接路线图：节点分层排列，只能点与当前节点有连线相邻的下一层节点（金边可点、灰线不可点），每步触发一个二选一奇遇，选项明码标价、奖励多为永久增益（剑术修为、身法、悟性、剑意）；步数就是奇遇上限，步尽强制结算，未走的节点直接作废，不能回头、不能重刷——原先云游江湖的无限刷奇遇就此取消。每章另设限时（日）与体力双预算；路线走完必须强制过关：押镖送达一趟，或练剑三剑修为达标，二选一，缺一不可往下走。任一关失败（限时耗尽、押镖半路败北或逃跑、练剑不达标）即本世结束，只能轮回再来，传承只结算一半，没有本世内重试。跨世传承改为只加宽入口：人脉加每章限时、行囊多带疗伤丹、盘缠、福缘、练剑达标线降低——不再直接加剑术、气血、剑意这些本关核心数值，逼你靠当世的路线规划过关。走完八章，华山论剑才开启。v5 大改动：奇遇战斗回报全面下调约四到五成——山贼、黑店、镖队求援、小镇比武、夜探贼寨、劫镖的赏银与名声都砍了下来；解仇 / 报仇那条恩怨链砍得最狠（教训恶霸名声 13 → 7，了结赵横 26 两、名声 10，普通仇家 22 两、名声 9），不再花 20 体力就白拿一大把名声和钱。押镖改为三档自选：安稳镖（镖银 ×0.7、体力 18、遇袭约三成、毛贼劫道）、寻常镖（镖银 ×1.0、体力 24、遇袭约五成半、山贼劫道）、险镖（镖银 ×2、体力 32、遇袭约九成，半路杀出成名高手劫道，带蓄力重击、生死战——输了直接暴毙，逃跑丢镖还要赔最多 40 两）。每档的镖银、遇袭率和劫道者都明码写在选档卡上，风险自选。v4.1 小修复：把 v4 已删除的那个开局出身彻底清干净——它的名字、说明和一切相关字样从游戏里全部移除，开始页和游戏内再也看不到；旧存档照常读档（老出身自动按山村少年处理）。v4 大改动：删除该开局出身（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
+var VERSION_NOTES = "v6.1 小改动·平衡调整（按玩家试玩反馈；属小改动，走小数点版本）：①奇遇「夜遇镖队」选第一个「蒙面劫镖」的大银子涨价了——劫镖赏银改为险镖镖银的 1.6 倍（此前只有 55 两，连险镖的 1.2 倍都不到，选它不划算）；但这趟镖的难度同步加大：护镖的换成了镖局里数得着的好手（强度 +2 档），银子不是白给的。②所有战斗的时机条金色完美区宽度减半——金不好打了，得真看准了再出剑（普通命中区宽度不变）。③破防机制重做：以前一记金色完美命中就能把对方架势打崩、直接破防，金反而没了意义；现在金色命中只给它应得的伤害加成，架势改为按命中质量一点点磨（完美命中磨 10、普通命中磨 6、偏出磨 2），且各类敌人的架势上限大幅提高（普通敌人 40 → 55、论剑对手 50 → 70、精英 70 → 90、首领 90 → 110），破防要靠连番压制打出来，不再是一金破防。④休整里新增「吃疗伤丹」：和战斗里服丹同一规则（回血 35%，药师学徒 50%），养伤不必再等进了战斗才吃得上。v6 大改动：江湖改走路线了——照着关卡制重做整条主线。八章线性江湖路（初入江湖 → 小镇扬名 → 镖路风波 → 门派试炼 → 恩怨了结 → 塞北江南 → 武林大会 → 华山之巅），不可跳关；主界面与路线页顶部常驻关卡签，已过青色、当前金色、未解锁灰色。每章先走一段固定步数的邻接路线图：节点分层排列，只能点与当前节点有连线相邻的下一层节点（金边可点、灰线不可点），每步触发一个二选一奇遇，选项明码标价、奖励多为永久增益（剑术修为、身法、悟性、剑意）；步数就是奇遇上限，步尽强制结算，未走的节点直接作废，不能回头、不能重刷——原先云游江湖的无限刷奇遇就此取消。每章另设限时（日）与体力双预算；路线走完必须强制过关：押镖送达一趟，或练剑三剑修为达标，二选一，缺一不可往下走。任一关失败（限时耗尽、押镖半路败北或逃跑、练剑不达标）即本世结束，只能轮回再来，传承只结算一半，没有本世内重试。跨世传承改为只加宽入口：人脉加每章限时、行囊多带疗伤丹、盘缠、福缘、练剑达标线降低——不再直接加剑术、气血、剑意这些本关核心数值，逼你靠当世的路线规划过关。走完八章，华山论剑才开启。v5 大改动：奇遇战斗回报全面下调约四到五成——山贼、黑店、镖队求援、小镇比武、夜探贼寨、劫镖的赏银与名声都砍了下来；解仇 / 报仇那条恩怨链砍得最狠（教训恶霸名声 13 → 7，了结赵横 26 两、名声 10，普通仇家 22 两、名声 9），不再花 20 体力就白拿一大把名声和钱。押镖改为三档自选：安稳镖（镖银 ×0.7、体力 18、遇袭约三成、毛贼劫道）、寻常镖（镖银 ×1.0、体力 24、遇袭约五成半、山贼劫道）、险镖（镖银 ×2、体力 32、遇袭约九成，半路杀出成名高手劫道，带蓄力重击、生死战——输了直接暴毙，逃跑丢镖还要赔最多 40 两）。每档的镖银、遇袭率和劫道者都明码写在选档卡上，风险自选。v4.1 小修复：把 v4 已删除的那个开局出身彻底清干净——它的名字、说明和一切相关字样从游戏里全部移除，开始页和游戏内再也看不到；旧存档照常读档（老出身自动按山村少年处理）。v4 大改动：删除该开局出身（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
 
 function karmaTitle(karma) {
 if (karma >= 40) return "侠名远播";
@@ -376,7 +376,7 @@ if (kind === "elite") { hp = Math.round(hp * 1.25); atk *= 1.15;}
 var style = styleFor(kind, name, r, bossIdx);
 if (style === "快") speed = Math.max(700, Math.round(speed * 0.78));
 if (style === "重") { atk *= 1.2; speed = Math.round(speed * 1.15);}
-var guardMax = kind === "boss" ? 90 : kind === "elite" ? 70 : kind === "disciple" ? 45 : kind === "duel" ? 50 : 40;
+var guardMax = kind === "boss" ? 110 : kind === "elite" ? 90 : kind === "disciple" ? 65 : kind === "duel" ? 70 : 55;
 return {
 name: name, style: style, hp: hp, maxHp: hp, atk: atk, speed: speed, guardMax: guardMax,
 rewardSilver: kind === "bandit"? 14 + t * 4: kind === "elite"? 35: 8,
@@ -797,11 +797,11 @@ var EVENTS = [
   choices: [
     {
       label: "蒙面劫镖！",
-      hint: "大银子；但从此与龙门镖局结仇，侠义大跌",
+      hint: "大银子（险镖镖银的 1.6 倍）；但护镖的清一色是镖局好手，极难得手，且从此与龙门镖局结仇，侠义大跌",
       resolve: function (r) {
         return {
           text: "你扯块黑布蒙脸，提剑拦住去路：「车留下，人可以走。」",
-          combat: { kind: "guard", tier: rk(r), stakes: "deadly", intro: "镖师头领的重枪已挺了过来——劫镖，就要见血。", winText: "镖车到手！车上是整箱的银锭。但这事瞒不住——龙门镖局的梁子，算是结死了。", winSilver: 55, winFame: 5, winKarma: -15, winAddEnemy: { name: "龙门总镖头·龙在天", chance: 1 } }
+          combat: { kind: "guard", tier: rk(r) + 2, stakes: "deadly", intro: "镖师头领的重枪已挺了过来——这趟镖压着重货，护镖的都是镖局里数得着的好手，比寻常镖师难缠得多。劫镖，就要见血。", winText: "镖车到手！车上是整箱的银锭，沉得压手。但这事瞒不住——龙门镖局的梁子，算是结死了。", winSilver: Math.round(escortPay(2.0) * 1.6), winFame: 5, winKarma: -15, winAddEnemy: { name: "龙门总镖头·龙在天", chance: 1 } }
         };
       }
     },
@@ -2041,6 +2041,8 @@ function restPanelHtml(run) {
   var h = '<div class="card" style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
   h += '<button type="button" id="btn-rest" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600">住店调息（' + (run.silver >= 8 ? "8 两" : "免费·城隍庙") + '，回满体力，过一日）</button>';
   h += '<button type="button" id="btn-pill" class="btn-sub" style="min-height:2.75rem;font-size:14px"' + (run.silver < 15 || run.pills >= 5 ? " disabled" : "") + '>买疗伤丹（15 两，现 ' + run.pills + '/5 颗）</button>';
+  var eatHealPct = run.originId === "herbalist" ? 50 : 35;
+  h += '<button type="button" id="btn-eatpill" class="btn-sub" style="min-height:2.75rem;font-size:14px"' + (run.pills <= 0 || run.hp >= run.maxHp ? " disabled" : "") + '>吃疗伤丹（回血 ' + eatHealPct + '%，现 ' + run.pills + ' 颗' + (run.hp >= run.maxHp ? "，气血已满" : run.pills <= 0 ? "，囊中无丹" : "") + '）</button>';
   if (run.weaponIdx < WEAPONS.length - 1) {
     h += '<button type="button" id="btn-weapon" class="btn-sub" style="min-height:2.75rem;font-size:14px"' + (run.silver < cost ? " disabled" : "") + '>铁匠铺换剑：' + WEAPONS[run.weaponIdx + 1].name + '（' + cost + ' 两' + (run.originId === "smith" ? "，铸剑手七折" : "") + '）</button>';
   } else {
@@ -2072,6 +2074,15 @@ function bindRestPanel(run) {
     var r = S.run;
     if (r.silver < 15 || r.pills >= 5) return;
     S.run = Object.assign({}, r, { silver: r.silver - 15, pills: r.pills + 1, log: ["在药铺买了一颗疗伤丹，揣进怀里。"].concat(r.log).slice(0, 40) });
+    saveSoon(); render();
+  });
+  var be = document.getElementById("btn-eatpill");
+  if (be) be.addEventListener("click", function () {
+    var r = S.run;
+    if (r.pills <= 0 || r.hp >= r.maxHp) return;
+    /* 与战斗里服丹同一规则：回血 35%，药师学徒 50% */
+    var heal = Math.min(Math.round(r.maxHp * (r.originId === "herbalist" ? 0.5 : 0.35)), r.maxHp - r.hp);
+    S.run = Object.assign({}, r, { pills: r.pills - 1, hp: r.hp + heal, log: ["休整时服下一颗疗伤丹，盘膝调息，气血回升（+" + heal + "）。"].concat(r.log).slice(0, 40) });
     saveSoon(); render();
   });
   var bw = document.getElementById("btn-weapon");
@@ -2862,8 +2873,9 @@ function renderCombat() {
     guard: enemy.guardMax, feedback: null, exposed: false,
     telegraph: false, pendingRush: false, rushTurn: false, defendCount: 0, busy: false
   };
-  var critHalf = 3.4 + tech.crit + run.intent * 0.7;
-  var hitHalf = critHalf + 10 + run.body * 0.15;
+  var critHalfBase = 3.4 + tech.crit + run.intent * 0.7;
+  var critHalf = critHalfBase / 2; /* v6.1：金色完美区宽度减半，金不好打了 */
+  var hitHalf = critHalfBase + 10 + run.body * 0.15; /* 普通命中区宽度不变 */
   function blockWidth() { return 13 + tech.block * 1.6 + run.body * 0.25 + ((st.phase === "defend" && st.rushTurn) ? 7 : 0); }
 
   var stakesLabel = spec.stakes === "deadly" ? "生死战" : spec.stakes === "friendly" ? "切磋" : "恶战";
@@ -3091,7 +3103,7 @@ function renderCombat() {
     var dmg = Math.max(1, Math.round(baseDmg() * mult * (0.9 + rng() * 0.2)));
     st.eHp -= dmg;
     flashEnemy();
-    var guardDmg = Math.round(dmg * (kind === "crit" ? 1.5 : 1));
+    var guardDmg = kind === "crit" ? 10 : kind === "hit" ? 6 : 2; /* v6.1：架势只按命中质量一点点磨——金色命中只给伤害加成，不再一下打崩架势 */
     var newGuard = st.guard - guardDmg;
     paintAll();
     showFeedback(kind, label, "enemy", dmg);
@@ -3133,7 +3145,7 @@ function renderCombat() {
         var cdmg = Math.max(1, Math.round((6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * 0.45 * (isRush ? 1.6 : 1)));
         st.eHp -= cdmg;
         flashEnemy();
-        if (isRush) st.guard = Math.max(0, st.guard - 25);
+        if (isRush) st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.2));
         paintAll();
         showFeedback("perfect", isRush ? "完美格挡·借力打力！" : "完美格挡！", "enemy", cdmg);
         setTimeout(function () {
