@@ -206,14 +206,15 @@ var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v));};
 var rng = Math.random;
 
 /* ================= 版本号（写死在游戏里，随存档一起保存，不能丢） =================
-   当前版本：v7.2
+   当前版本：v7.3
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v7.2";
+var GAME_VERSION = "v7.3";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
+var VERSION_NOTES = "v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
 var VERSION_LOG = [
+{ v: "v7.3", items: ["剑骨天成覆盖所有剑术修为奖励，练剑预览与实际到账一致。", "满血禁用战斗服丹，回血提示按实际恢复量显示；同归于尽不再误判胜利。", "切到后台暂停时机条与防御倒计时，返回后继续。"] },
 { v: "v7.2", items: ["战斗防御修复：格挡区变位提前预警，防御针改左右往返，左右都能防住，变位后反应时间重新给满。"] },
 { v: "v7.1", items: ["出关门槛按章节递进：第 1 章任意镖或练剑二选一，第 2–3 章两项都过，第 4 章起才只认险镖。", "更新公告移入右侧竖签抽屉，主界面只留版本徽章。", "主按钮改朱红渐变印章风，选卡加「已选」徽章，按钮带按压回弹。", "出身新增「随机出身 · 交给天意」。", "天赋池扩到 10 个，新增轻身提纵、丹心妙手、回春体魄、行路无阻。"] },
 { v: "v7", items: ["押镖重做为多段镖路，镖银随抉择与货物完好度浮动。", "防御再无完美格挡，挡住核心也要吃 20% 伤害换反击。", "客栈只回体力不回血，气血只能靠疗伤丹。", "战斗与押镖战后都弹正经结算卡。", "第 8 章登华山前必须逐个了结全部仇家。"] },
@@ -1297,14 +1298,15 @@ function makeNeedle(speedPerMs, mode) {
       if (n.stopped) return;
       var dt = Math.min(64, now - last);
       last = now;
+      if (document.hidden) { n.raf = requestAnimationFrame(step); return; }
       var p = n.pos + n.dir * speedPerMs * dt;
       if (mode === "pingpong") {
         if (p >= 100) { p = 100 - (p - 100); n.dir = -1; }
         else if (p <= 0) { p = -p; n.dir = 1; }
       } else if (p > 100) p = 100;
       n.pos = p;
-      onFrame(p);
-      n.raf = requestAnimationFrame(step);
+      onFrame(p, dt);
+      if (!n.stopped) n.raf = requestAnimationFrame(step);
     };
     n.raf = requestAnimationFrame(step);
   };
@@ -1335,8 +1337,11 @@ function bindConfirm(btn, onConfirm) {
 }
 
 /* ================= 游戏流程 ================= */
+function swordProgReward(run, amount) {
+  return Math.round(Math.round(amount) * (run.talentId === "jiangu" ? 1.25 : 1));
+}
 function gainSwordProg(nr, amount, notes) {
-  nr.swordProg += Math.round(amount);
+  nr.swordProg += swordProgReward(nr, amount);
   while (nr.swordProg >= 100) {
     nr.swordProg -= 100;
     nr.sword += 1;
@@ -3011,7 +3016,7 @@ function renderTrain() {
   function showFinish() {
     needle.stop();
     var total = results.reduce(function (a, b) { return a + b; }, 0);
-    var shown = Math.round(total * fate.trainMult * (1 + run.insight * 0.03));
+    var shown = swordProgReward(run, Math.round(total * fate.trainMult));
     var gateLine = "";
     if (S.gateTrain) {
       var th = gateTrainThreshold(run);
@@ -3031,12 +3036,12 @@ function renderTrain() {
     }, 700);
     document.getElementById("train-done").addEventListener("click", function () {
       var gain = Math.round(total * fate.trainMult);
-      if (run.talentId === "jiangu") gain = Math.round(gain * 1.25);
+      var credited = swordProgReward(run, gain);
       if (S.gateTrain) {
         var th2 = gateTrainThreshold(run);
         S.gateTrain = false;
         if (total >= th2) {
-          var okG = applyOutcome({ text: "过关练剑，三剑修为合计 " + total + "，过了 " + th2 + " 的达标线。瀑布之下练剑一日，剑术修为 +" + gain + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+          var okG = applyOutcome({ text: "过关练剑，三剑修为合计 " + total + "，过了 " + th2 + " 的达标线。瀑布之下练剑一日，剑术修为 +" + credited + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
           if (!okG) return;
           S.run.gateTrainDone = true;
           S.chapterMsg = gateMet(S.run)
@@ -3050,7 +3055,7 @@ function renderTrain() {
         endRun(S.run, "闯关失败", "练剑未达标——三剑修为合计 " + total + "，没到 " + th2 + " 的线。门槛不会为任何人放宽，这一关，没过去。", true);
         return;
       }
-      applyOutcome({ text: "瀑布之下练剑一日，水落剑起，剑术修为 +" + gain + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+      applyOutcome({ text: "瀑布之下练剑一日，水落剑起，剑术修为 +" + credited + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
       S.screen = "main";
       render();
     });
@@ -3528,7 +3533,7 @@ function renderCombat() {
     phase: "attack", round: 0, msg: spec.intro,
     critCenter: 30 + rng() * 40, blockStart: 40 + rng() * 24,
     crits: 0, ended: false, defendDone: false, shifted: false,
-    defendStart: 0, defendNote: "",
+    defendElapsed: 0, defendNote: "",
     guard: enemy.guardMax, feedback: null, exposed: false,
     telegraph: false, pendingRush: false, rushTurn: false, defendCount: 0, busy: false
   };
@@ -3631,7 +3636,7 @@ function renderCombat() {
       exposedEl.style.display = "";
       exposedEl.textContent = "✦ 破防之机：" + enemy.name + "门户大开，下一剑必中破绽！";
     } else exposedEl.style.display = "none";
-    pillBtn.disabled = st.pills <= 0 || st.phase !== "attack";
+    pillBtn.disabled = st.pills <= 0 || st.phase !== "attack" || st.pHp >= run.maxHp || st.busy || st.ended;
     pillBtn.style.opacity = pillBtn.disabled ? ".4" : "1";
     if (fleeBtn) {
       fleeBtn.disabled = st.phase !== "attack";
@@ -3689,17 +3694,18 @@ function renderCombat() {
     /* v7.2：防御针改左右往返（pingpong）——以前是单向扫过，格挡区一旦变位到针身后
        就再也够不着，只能往右追、往左防不住。现在针左右都走，绿区在哪边都能等到。 */
     needle = trackAnim(makeNeedle(speed, "pingpong"));
-    if (st.phase === "defend") st.defendStart = performance.now();
-    needle.start(function (p) {
+    if (st.phase === "defend") st.defendElapsed = 0;
+    needle.start(function (p, dt) {
       lastPos = p;
       needleEl.style.left = "calc(" + p + "% - 1px)";
       if (st.phase === "defend" && !st.feedback && !st.busy) {
+        st.defendElapsed += dt;
         if (enemy.style === "诡" && p > 45 && !st.shifted && !st.defendDone && !st.ended) {
           st.shifted = true;
           st.blockStart = 28 + rng() * 42;
           st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.3));
           /* 变位后重新给满反应时间，并标明新位置在针的哪一侧、等针往哪走 */
-          st.defendStart = performance.now();
+          st.defendElapsed = 0;
           var newCenter = st.blockStart + blockWidth() / 2;
           var side = newCenter < p ? "左" : "右";
           st.defendNote = "⚠ 格挡区已变位——新位置在红针的" + side + "侧。别慌：红针会左右往返走，等它走到新绿区再点格挡，" + side + "边一样防得住。这一招的反应时间已重新给满。";
@@ -3708,7 +3714,7 @@ function renderCombat() {
         }
         /* 防御时限：针往返足够多趟还没挡，才算没来得及（变位后从变位时刻重新计时） */
         var defendWindow = enemy.speed * (st.rushTurn ? 2.8 : 2.5);
-        if (performance.now() - st.defendStart > defendWindow) resolveDefend(null);
+        if (st.defendElapsed > defendWindow) resolveDefend(null);
       }
     });
   }
@@ -3835,8 +3841,8 @@ function renderCombat() {
           st.busy = false;
           hideFeedback();
           if (st.ended) return;
-          if (st.eHp <= 0) { finish("win", "格挡核心！你硬吃下两成余劲（-" + chip + "），反手一剑回敬（-" + cdmg + "），" + enemy.name + " 栽倒在地。"); return; }
           if (st.pHp <= 0) { finish("lose", "你挡住了核心，反手回敬一剑（-" + cdmg + "）——可这一刀的两成余劲（-" + chip + "）终究震断了你的气息，眼前一黑，倒了下去。"); return; }
+          if (st.eHp <= 0) { finish("win", "格挡核心！你硬吃下两成余劲（-" + chip + "），反手一剑回敬（-" + cdmg + "），" + enemy.name + " 栽倒在地。"); return; }
           nextRound("格挡核心！硬吃两成余劲（-" + chip + "），反手一剑回敬（-" + cdmg + "）。");
         }, 560);
         return;
@@ -3880,9 +3886,9 @@ function renderCombat() {
     else resolveDefend(lastPos);
   });
   pillBtn.addEventListener("click", function () {
-    if (st.phase !== "attack" || st.pills <= 0 || st.ended || st.busy) return;
+    if (st.phase !== "attack" || st.pills <= 0 || st.pHp >= run.maxHp || st.ended || st.busy) return;
     hideFeedback();
-    var heal = Math.round(run.maxHp * pillHealPct);
+    var heal = Math.min(Math.round(run.maxHp * pillHealPct), run.maxHp - st.pHp);
     st.pHp = Math.min(run.maxHp, st.pHp + heal);
     st.pills -= 1;
     paintBars();
