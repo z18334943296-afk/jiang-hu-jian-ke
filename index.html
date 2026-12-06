@@ -197,13 +197,13 @@ var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v));};
 var rng = Math.random;
 
 /* ================= 版本号（写死在游戏里，随存档一起保存，不能丢） =================
-   当前版本：v5
+   当前版本：v6
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v5";
+var GAME_VERSION = "v6";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v5 大改动：奇遇战斗回报全面下调约四到五成——山贼、黑店、镖队求援、小镇比武、夜探贼寨、劫镖的赏银与名声都砍了下来；解仇 / 报仇那条恩怨链砍得最狠（教训恶霸名声 13 → 7，了结赵横 26 两、名声 10，普通仇家 22 两、名声 9），不再花 20 体力就白拿一大把名声和钱。押镖改为三档自选：安稳镖（镖银 ×0.7、体力 18、遇袭约三成、毛贼劫道）、寻常镖（镖银 ×1.0、体力 24、遇袭约五成半、山贼劫道）、险镖（镖银 ×2、体力 32、遇袭约九成，半路杀出成名高手劫道，带蓄力重击、生死战——输了直接暴毙，逃跑丢镖还要赔最多 40 两）。每档的镖银、遇袭率和劫道者都明码写在选档卡上，风险自选。v4.1 小修复：把 v4 已删除的那个开局出身彻底清干净——它的名字、说明和一切相关字样从游戏里全部移除，开始页和游戏内再也看不到；旧存档照常读档（老出身自动按山村少年处理）。v4 大改动：删除该开局出身（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
+var VERSION_NOTES = "v6 大改动：江湖改走路线了——照着关卡制重做整条主线。八章线性江湖路（初入江湖 → 小镇扬名 → 镖路风波 → 门派试炼 → 恩怨了结 → 塞北江南 → 武林大会 → 华山之巅），不可跳关；主界面与路线页顶部常驻关卡签，已过青色、当前金色、未解锁灰色。每章先走一段固定步数的邻接路线图：节点分层排列，只能点与当前节点有连线相邻的下一层节点（金边可点、灰线不可点），每步触发一个二选一奇遇，选项明码标价、奖励多为永久增益（剑术修为、身法、悟性、剑意）；步数就是奇遇上限，步尽强制结算，未走的节点直接作废，不能回头、不能重刷——原先云游江湖的无限刷奇遇就此取消。每章另设限时（日）与体力双预算；路线走完必须强制过关：押镖送达一趟，或练剑三剑修为达标，二选一，缺一不可往下走。任一关失败（限时耗尽、押镖半路败北或逃跑、练剑不达标）即本世结束，只能轮回再来，传承只结算一半，没有本世内重试。跨世传承改为只加宽入口：人脉加每章限时、行囊多带疗伤丹、盘缠、福缘、练剑达标线降低——不再直接加剑术、气血、剑意这些本关核心数值，逼你靠当世的路线规划过关。走完八章，华山论剑才开启。v5 大改动：奇遇战斗回报全面下调约四到五成——山贼、黑店、镖队求援、小镇比武、夜探贼寨、劫镖的赏银与名声都砍了下来；解仇 / 报仇那条恩怨链砍得最狠（教训恶霸名声 13 → 7，了结赵横 26 两、名声 10，普通仇家 22 两、名声 9），不再花 20 体力就白拿一大把名声和钱。押镖改为三档自选：安稳镖（镖银 ×0.7、体力 18、遇袭约三成、毛贼劫道）、寻常镖（镖银 ×1.0、体力 24、遇袭约五成半、山贼劫道）、险镖（镖银 ×2、体力 32、遇袭约九成，半路杀出成名高手劫道，带蓄力重击、生死战——输了直接暴毙，逃跑丢镖还要赔最多 40 两）。每档的镖银、遇袭率和劫道者都明码写在选档卡上，风险自选。v4.1 小修复：把 v4 已删除的那个开局出身彻底清干净——它的名字、说明和一切相关字样从游戏里全部移除，开始页和游戏内再也看不到；旧存档照常读档（老出身自动按山村少年处理）。v4 大改动：删除该开局出身（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
 
 function karmaTitle(karma) {
 if (karma >= 40) return "侠名远播";
@@ -946,13 +946,121 @@ var EVENTS = [
 ];
 
 /* ---------- 传承 / 新一世 / 碑文 ---------- */
+/* v6：跨世传承只加宽入口——加限时、行囊、盘缠、福缘、达标线，
+   不再直接加剑术 / 气血 / 剑意这些本关核心数值，逼玩家靠当世路线规划过关。 */
 var UPGRADES = [
-  { id: "mingshi", name: "名师传承", desc: "每级：新一世剑术 +2", costs: [30, 70, 150] },
-  { id: "tipu", name: "强健体魄", desc: "每级：新一世气血上限 +15", costs: [25, 55, 110, 200] },
+  { id: "mingshi", name: "江湖人脉", desc: "每级：每章限时 +2 日（过关窗口更宽）", costs: [30, 70, 150] },
+  { id: "tipu", name: "行囊充实", desc: "每级：新一世多带 1 颗疗伤丹", costs: [25, 55, 110, 200] },
   { id: "fugui", name: "锦衣玉食", desc: "每级：新一世盘缠 +30 两", costs: [20, 45, 90] },
   { id: "fuyuan", name: "福缘深厚", desc: "每级：奇遇判定 +5%", costs: [40, 90, 180] },
-  { id: "jianxin", name: "剑心传承", desc: "每级：新一世剑意 +1 层", costs: [160, 320] }
+  { id: "jianxin", name: "过关诀窍", desc: "每级：练剑达标线 -8 修为（门槛更好过）", costs: [160, 320] }
 ];
+
+/* ================= v6：八章线性江湖路 =================
+   每章 = 一段固定步数的邻接路线图（步数 = 奇遇上限）+ 押镖 / 练剑硬门槛。
+   steps：路线步数；days：本章限时（日），耗尽未过关即本世结束。 */
+var CHAPTERS = [
+  { name: "初入江湖", steps: 3, days: 9, intro: "离开故土，第一段江湖路。先把脚下的路走完，才谈得上扬名。" },
+  { name: "小镇扬名", steps: 4, days: 11, intro: "镇子不大，眼睛不少。这一段路走完，你的名字得让人记住。" },
+  { name: "镖路风波", steps: 4, days: 12, intro: "镖路之上，风波不断。步步都要踩稳。" },
+  { name: "门派试炼", steps: 5, days: 13, intro: "各派都在看着你。这一关，考的是真功夫。" },
+  { name: "恩怨了结", steps: 5, days: 14, intro: "旧账新仇，都在这一段路上等你。" },
+  { name: "塞北江南", steps: 6, days: 15, intro: "从塞北的风沙走到江南的烟雨，路越长，心越定。" },
+  { name: "武林大会", steps: 6, days: 16, intro: "群雄毕至。走到这里的人，已经没有弱者。" },
+  { name: "华山之巅", steps: 7, days: 18, intro: "最后一段路，通向华山之巅。走完它，论剑台上见。" }
+];
+var ROUTE_NODE_NAMES = { start: "起点", fight: "擂台", train: "练剑地", study: "旧书摊", elder: "白发老人", market: "集市", forest: "山林", danger: "险地", inn: "茶馆", sect: "门派差事", event: "奇遇" };
+var ROUTE_NODE_POOL = ["fight", "train", "study", "elder", "market", "forest", "danger", "inn", "event", "event"];
+function genRoute(chapterIdx, hasSect) {
+  var ch = CHAPTERS[chapterIdx] || CHAPTERS[0];
+  var pool = ROUTE_NODE_POOL.slice();
+  if (hasSect) pool.push("sect", "sect");
+  var layers = [[{ id: "start", type: "start" }]];
+  var uid = 0;
+  for (var li = 0; li < ch.steps; li++) {
+    var count = 2 + (rng() < 0.45 ? 1 : 0);
+    var layer = [];
+    var usedTypes = {};
+    for (var ni = 0; ni < count; ni++) {
+      var type = pool[Math.floor(rng() * pool.length)];
+      var guard = 0;
+      while (usedTypes[type] && guard < 6) { type = pool[Math.floor(rng() * pool.length)]; guard++; }
+      usedTypes[type] = true;
+      uid++;
+      layer.push({ id: "n" + uid, type: type });
+    }
+    layers.push(layer);
+  }
+  var edges = {};
+  for (var ei = 0; ei < layers.length - 1; ei++) {
+    var cur = layers[ei], nxt = layers[ei + 1];
+    cur.forEach(function (nd) {
+      var outs = [];
+      var k = cur.length === 1 ? nxt.length : (rng() < 0.55 ? 1 : 2);
+      var cp = nxt.slice();
+      while (outs.length < Math.min(k, nxt.length) && cp.length > 0) {
+        var j = Math.floor(rng() * cp.length);
+        outs.push(cp[j].id);
+        cp.splice(j, 1);
+      }
+      edges[nd.id] = outs;
+    });
+    nxt.forEach(function (nd) {
+      var has = cur.some(function (c) { return (edges[c.id] || []).indexOf(nd.id) >= 0; });
+      if (!has) { var c0 = cur[Math.floor(rng() * cur.length)]; edges[c0.id].push(nd.id); }
+    });
+  }
+  return { layers: layers, edges: edges, current: "start", visited: ["start"], stepsLeft: ch.steps };
+}
+/* 路线节点：每个节点一个二选一事件，选项明码标价，奖励多为永久增益 */
+function routeNodeChoices(type, run) {
+  var tier = Math.max(0, Math.min(6, run.chapter || 0));
+  switch (type) {
+    case "fight": return [
+      { label: "登台切磋", hint: "点到为止，胜了扬名（名声 +8、银两 +10）", resolve: function () { return { text: "你纵身上台，抱拳道：「讨教了。」", combat: { kind: "duel", tier: tier, stakes: "friendly", intro: "台下好手应声而上，剑光乍起。", winText: "你胜下这一阵，台下喝彩四起。", winFame: 8, winSilver: 10 } }; } },
+      { label: "台下观摩", hint: "稳妥，剑术修为 +14", resolve: function () { return { text: "你看了一日擂台，各家剑路都在心里过了一遍。", swordProg: 14 }; } }
+    ];
+    case "train": return [
+      { label: "苦练剑法", hint: "剑术修为大涨（永久）", resolve: function (r) { return { text: "寻一处瀑布水潭，你练了整整一日剑，剑锋渐渐能劈开水幕。", swordProg: 26 + r.insight }; } },
+      { label: "静坐观势", hint: "或可悟得剑意（永久）", resolve: function (r, luck, r2) { return r2() < 0.35 + luck ? { text: "水势至柔又至刚，你忽然明白了剑势的道理。", swordProg: 12, intentUp: true } : { text: "你坐了半日，只悟出些皮毛。", swordProg: 12 }; } }
+    ];
+    case "study": return [
+      { label: "买下剑谱研读（10 两）", hint: "悟性永久 +1", lock: function (r) { return r.silver >= 10 ? null : "需要银两 10 两（现 " + r.silver + " 两）"; }, resolve: function (r) { return r.silver >= 10 ? { text: "你把这本旧剑谱读了三遍，字字句句都嚼透了——悟性这东西，是一点点磨出来的。", silver: -10, insight: 1 } : { text: "囊中羞涩，缘分未到。" }; } },
+      { label: "抄录残页", hint: "剑术修为 +18", resolve: function () { return { text: "你借了纸笔，把残页上的剑路一一抄下，边抄边比划。", swordProg: 18 }; } }
+    ];
+    case "elder": return [
+      { label: "恭敬请教", hint: "看福缘，或悟剑意（永久）", resolve: function (r, luck, r2) { return r2() < 0.45 + luck ? { text: "老人折了根竹枝喂你三十招，临走一句「剑是直的」——你记了整整一夜。", swordProg: 16, intentUp: true } : { text: "老人只摇头，但他摇头的地方，你都记下了。", swordProg: 16 }; } },
+      { label: "请他喝一壶酒（8 两）", hint: "名声 +4", lock: function (r) { return r.silver >= 8 ? null : "需要银两 8 两（现 " + r.silver + " 两）"; }, resolve: function (r) { return r.silver >= 8 ? { text: "老人喝得高兴，拍着你的肩说后生可畏。话传出去，你的名声涨了些。", silver: -8, fame: 4 } : { text: "囊中羞涩，老人也不介意，笑着自斟自饮去了。" }; } }
+    ];
+    case "market": return [
+      { label: "帮工搬货", hint: "银两 +16", resolve: function () { return { text: "你在集市上帮商队搬了一日货，肩膀酸了，钱袋鼓了。", silver: 16 }; } },
+      { label: "逛药铺（12 两）", hint: "疗伤丹 +1", lock: function (r) { return r.silver >= 12 ? null : "需要银两 12 两（现 " + r.silver + " 两）"; }, resolve: function (r) { return r.silver >= 12 ? { text: "你在药铺配了一颗疗伤丹，仔细揣进怀里。", silver: -12, pills: 1 } : { text: "囊中羞涩，药铺掌柜把丹药收了回去。" }; } }
+    ];
+    case "forest": return [
+      { label: "进山狩猎", hint: "身法永久 +1", resolve: function () { return { text: "你在山林里追了一日野猪，脚步比来时轻快了许多——身法这东西，是跑出来的。", body: 1 }; } },
+      { label: "采药歇脚", hint: "疗伤丹 +1，气血 +10", resolve: function () { return { text: "你认出几味止血的草药，就地配了一颗疗伤丹，又歇了半日。", pills: 1, hp: 10 }; } }
+    ];
+    case "danger": return [
+      { label: "深入探险", hint: "五五开：剑术修为 +42，或重伤气血 -28", resolve: function (r, luck, r2) { return r2() < 0.5 ? { text: "险地深处竟有一处前人练剑的石窟，壁上剑痕纵横——你照着练了一日，大有所得。", swordProg: 42 } : { text: "落石毫无征兆地砸下来，你虽避开要害，仍被砸得头破血流。", hp: -28 }; } },
+      { label: "绕道而行", hint: "稳妥，剑术修为 +8", resolve: function () { return { text: "不是怕，是时机未到。你绕开险地，顺路练了几式剑。", swordProg: 8 }; } }
+    ];
+    case "inn": return [
+      { label: "听江湖消息", hint: "名声 +5", resolve: function () { return { text: "茶馆里说书人正讲到你前些日子的事迹，满堂喝彩——你的名号，又响了几分。", fame: 5 }; } },
+      { label: "替茶客出头", hint: "侠义 +4，名声 +3", resolve: function () { return { text: "几个泼皮在茶馆里讹诈茶客，你按剑起身，他们立刻作鸟兽散。", karma: 4, fame: 3 }; } }
+    ];
+    case "sect": return [
+      { label: "办门派差事", hint: "门派贡献 +14", resolve: function () { return { text: "你替师门办了一桩差事，办得干净利落，贡献簿上记了一笔。", contrib: 14 }; } },
+      { label: "向师兄讨教", hint: "剑术修为 +16", resolve: function () { return { text: "师兄把压箱底的两式剑招拆开揉碎讲给你听，受益匪浅。", swordProg: 16 }; } }
+    ];
+    case "event": return [
+      { label: "凑近看个究竟", hint: "福祸参半：或捡着便宜银两 +18，或撞上麻烦气血 -16", resolve: function (r, luck, r2) { return r2() < 0.5 + luck ? { text: "路边一辆翻倒的货车，车主正愁没人搭手。你帮着扶正了车，车主塞给你一包碎银，连声道谢。", silver: 18 } : { text: "你刚凑近，一伙泼皮便围了上来讹钱，你虽脱身，还是挂了彩。", hp: -16 }; } },
+      { label: "远远绕开", hint: "稳妥，名声 +3、剑术修为 +8", resolve: function () { return { text: "多一事不如少一事。你绕开那处热闹，顺路把剑式又温习了一遍。", fame: 3, swordProg: 8 }; } }
+    ];
+  }
+  return [
+    { label: "继续赶路", hint: "剑术修为 +10", resolve: function () { return { text: "你整了整行囊，继续向前。", swordProg: 10 }; } }
+  ];
+}
 
 function defaultMeta() {
   return { legacy: 0, upgrades: {}, lives: 0, bestRank: 0, titles: [] };
@@ -967,28 +1075,34 @@ function newRun(name, originId, meta, talentId) {
     originId: originId,
     talentId: talentId || "",
     day: 1,
-    hp: o.maxHp + up("tipu") * 15,
-    maxHp: o.maxHp + up("tipu") * 15,
+    hp: o.maxHp,
+    maxHp: o.maxHp,
     stamina: 100,
     silver: o.silver + up("fugui") * 30,
     fame: o.fame,
-    sword: o.sword + up("mingshi") * 2,
+    sword: o.sword,
     body: o.body,
     insight: o.insight,
     swordProg: 0,
-    intent: Math.min(5, up("jianxin")),
+    intent: 0,
     weaponIdx: startWeaponIdx,
     techLevels: { basic: 1 },
     equippedTech: "basic",
     sectId: null,
     sectContrib: 0,
-    pills: o.id === "herbalist" ? 2 : 1,
+    pills: (o.id === "herbalist" ? 2 : 1) + up("tipu"),
     duelsWon: 0,
     kills: 0,
     karma: 0,
     enemies: {},
     allies: [],
     bonds: {},
+    chapter: 0,
+    chapterDay0: 1,
+    chapterDays: CHAPTERS[0].days + up("mingshi") * 2,
+    route: genRoute(0, false),
+    gatePhase: false,
+    roadDone: false,
     log: [name + "背起" + (WEAPONS[startWeaponIdx] ? WEAPONS[startWeaponIdx].name : "剑") + "，推开" + (o.name === "山村少年" ? "柴门" : "大门") + "——江湖，我来了。"]
   };
 }
@@ -1053,7 +1167,12 @@ var S = {
   eventResult: null,
   keepScroll: false,
   lastEventId: "",
-  escortTier: null
+  escortTier: null,
+  routeChoice: null,
+  routePending: null,
+  gateEscort: false,
+  gateTrain: false,
+  chapterMsg: ""
 };
 function drawTalents() {
   var pool = TALENTS.map(function (t) { return t.id; });
@@ -1104,6 +1223,13 @@ function load() {
         if (!Array.isArray(r.allies)) r.allies = [];
         if (!r.bonds || typeof r.bonds !== "object") r.bonds = {};
         if (!ORIGINS.some(function (x) { return x.id === r.originId; })) r.originId = "village";
+        /* v6 旧存档迁移：补上章节 / 路线字段，从当前日接着走第一章 */
+        if (typeof r.chapter !== "number") r.chapter = 0;
+        if (typeof r.chapterDay0 !== "number") r.chapterDay0 = r.day;
+        if (typeof r.chapterDays !== "number") r.chapterDays = (CHAPTERS[r.chapter] ? CHAPTERS[r.chapter].days : 10) + (S.meta.upgrades["mingshi"] || 0) * 2;
+        if (!r.route || !Array.isArray(r.route.layers)) r.route = genRoute(r.chapter, !!r.sectId);
+        if (typeof r.gatePhase !== "boolean") r.gatePhase = false;
+        if (typeof r.roadDone !== "boolean") r.roadDone = false;
         S.run = r;
       }
     }
@@ -1192,9 +1318,10 @@ function gainIntent(nr, notes) {
   }
 }
 
-function endRun(finalRun, ending, cause) {
+function endRun(finalRun, ending, cause, partial) {
   var epitaph = epitaphFor(finalRun, ending, cause);
   var gained = legacyFor(finalRun, ending);
+  if (partial) gained = Math.max(3, Math.floor(gained * 0.5)); /* 闯关失败：传承只结算一半 */
   S.meta.legacy += gained;
   S.meta.lives += 1;
   S.meta.bestRank = Math.max(S.meta.bestRank, rankIdx(finalRun.fame));
@@ -1207,7 +1334,7 @@ function endRun(finalRun, ending, cause) {
     epitaph: epitaph
   });
   S.chronicle = S.chronicle.slice(0, 30);
-  S.endInfo = { ending: ending, epitaph: epitaph, legacy: gained, run: finalRun };
+  S.endInfo = { ending: ending, epitaph: epitaph, legacy: gained, run: finalRun, partial: !!partial };
   S.run = null;
   S.combat = null;
   S.currentEvent = null;
@@ -1226,6 +1353,9 @@ function applyOutcome(o, advanceDay, baseStamina) {
   if (o.silver) nr.silver = Math.max(0, nr.silver + (o.silver > 0 ? Math.round(o.silver * fate.silverMult) : o.silver));
   if (o.fame) nr.fame = Math.max(0, nr.fame + (o.fame > 0 ? Math.round(o.fame * fate.fameMult) : o.fame));
   if (o.pills) nr.pills = clamp(nr.pills + o.pills, 0, 9);
+  if (o.body) nr.body += o.body; /* 永久增益：身法 */
+  if (o.insight) nr.insight += o.insight; /* 永久增益：悟性 */
+  if (o.maxHp) { nr.maxHp += o.maxHp; nr.hp = clamp(nr.hp + o.maxHp, 0, nr.maxHp); }
   if (o.contrib) nr.sectContrib += o.contrib;
   if (o.swordProg) gainSwordProg(nr, o.swordProg, notes);
   if (o.intentUp) gainIntent(nr, notes);
@@ -1372,12 +1502,32 @@ function handleCombatEnd(res) {
     }
     S.run = nr;
     S.combat = null;
-    S.screen = "main";
+    if (c.source === "escort" && S.gateEscort) {
+      /* 过关押镖送达（含半路打退劫道者）→ 本章过关 */
+      S.gateEscort = false;
+      clearChapter();
+      S.screen = "route";
+    } else if (c.source === "route") {
+      S.screen = "route";
+    } else if (c.source === "event" && S.routePending) {
+      consumeRouteStep(S.routePending);
+      S.routePending = null;
+      S.screen = "route";
+    } else {
+      S.screen = "main";
+    }
     saveSoon();
     render();
     return;
   }
   if (res.type === "fled") {
+    if (c.source === "escort" && S.gateEscort) {
+      /* 过关押镖半路逃跑 = 闯关失败，本世结束 */
+      S.gateEscort = false;
+      S.run = nr;
+      endRun(nr, "闯关失败", "押镖半路丢下镖车抽身逃走——门槛就是门槛，这一关，没过去。", true);
+      return;
+    }
     nr.day += 1;
     var fledNote = "";
     if (c.source === "escort") {
@@ -1391,12 +1541,27 @@ function handleCombatEnd(res) {
     nr.log = ["你虚晃一剑抽身退走。" + (c.source === "escort" ? "镖车丢在了山道上，镖局那边少不了要赔个不是。" + fledNote : "")].concat(nr.log).slice(0, 40);
     S.run = nr;
     S.combat = null;
-    S.screen = "main";
+    if (c.source === "route") {
+      S.screen = "route";
+    } else if (c.source === "event" && S.routePending) {
+      consumeRouteStep(S.routePending);
+      S.routePending = null;
+      S.screen = "route";
+    } else {
+      S.screen = "main";
+    }
     saveSoon();
     render();
     return;
   }
   /* lose */
+  if (c.source === "escort" && S.gateEscort) {
+    /* 过关押镖半路败北 = 闯关失败，本世结束（不论是否生死战） */
+    S.gateEscort = false;
+    S.run = nr;
+    endRun(Object.assign({}, nr, { hp: 0 }), "闯关失败", "押镖半路殁于「" + c.enemy.name + "」之手，镖毁人亡——这一关，没过去。", true);
+    return;
+  }
   if (c.source === "tournament") {
     nr.hp = Math.max(1, Math.round(nr.maxHp * 0.2));
     nr.day += 1;
@@ -1427,7 +1592,15 @@ function handleCombatEnd(res) {
   }
   S.run = nr;
   S.combat = null;
-  S.screen = "main";
+  if (c.source === "route") {
+    S.screen = "route";
+  } else if (c.source === "event" && S.routePending) {
+    consumeRouteStep(S.routePending);
+    S.routePending = null;
+    S.screen = "route";
+  } else {
+    S.screen = "main";
+  }
   saveSoon();
   render();
 }
@@ -1435,11 +1608,18 @@ function handleCombatEnd(res) {
 /* ================= 渲染 ================= */
 function render() {
   stopAnims();
+  /* v6：本章限时耗尽还没过关 → 闯关失败，本世结束，传承只结算一半 */
+  if ((S.screen === "main" || S.screen === "route") && S.run && !S.run.roadDone && chapterDaysLeft(S.run) <= 0) {
+    var cr = S.run;
+    endRun(cr, "闯关失败", "第 " + ((cr.chapter || 0) + 1) + " 章「" + ((CHAPTERS[cr.chapter || 0] || {}).name || "") + "」限时已尽，路还没走完——这一关，没过去。", true);
+    return;
+  }
   if (!S.keepScroll) window.scrollTo(0, 0);
   S.keepScroll = false;
   if (S.screen === "start") return renderStart();
   if (S.screen === "create") return renderCreate();
   if (S.screen === "main") return renderMain();
+  if (S.screen === "route") return renderRoute();
   if (S.screen === "train") return renderTrain();
   if (S.screen === "escort") return renderEscort();
   if (S.screen === "combat") return renderCombat();
@@ -1621,11 +1801,15 @@ function renderMain() {
   var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
   var h = '<main class="wrap" style="padding-top:1rem">';
 
+  /* v6：顶部常驻关卡签 */
+  h += chapterTabsHtml(run);
+
   /* 状态卡 */
   h += '<div class="card"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
     '<h2 class="font-cal" style="margin:0;font-size:30px">' + esc(run.name) + '</h2>' +
     '<span style="font-size:14px;color:var(--gold)">「' + esc(rankTitle(run.fame)) + '」</span></div>' +
     '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">第 ' + run.day + ' 日 · ' + esc(sectName(run.sectId)) + (run.sectId ? ' · 贡献 ' + run.sectContrib : '') + ' · 今日天命「' + esc(fate.name) + '」 · 版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b></p>' +
+    '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">' + (run.roadDone ? '江湖路八章已走完，只剩华山之巅的论剑。' : '当前第 ' + ((run.chapter || 0) + 1) + ' 章「' + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + '」' + (run.gatePhase ? ' · 路线已走完，待过押镖 / 练剑门槛' : ' · 路线余 ' + (run.route ? run.route.stepsLeft : 0) + ' 步') + ' · 本章限时余 <b style="color:var(--accent-ink)">' + chapterDaysLeft(run) + ' 日</b>（限时耗尽未过关 = 本世结束）') + '</p>' +
     '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
     barHtml(run.hp, run.maxHp, "var(--accent)", "气血", run.hp + " / " + run.maxHp) +
     barHtml(run.stamina, 100, "var(--gold)", "体力", run.stamina + " / 100") +
@@ -1665,17 +1849,18 @@ function renderMain() {
   h += '<p style="margin:0;font-size:12px;color:var(--dim)">剑意 ' + ladder + (tDef ? ' · 天赋「' + esc(tDef.name) + '」' : '') + '</p>';
   h += '</div></div>';
 
-  /* 行动 */
+  /* 行动（v6：主线只剩江湖路；练剑 / 押镖是每章的过关门槛，不再是可无限刷的自由行动） */
   h += '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
-  h += '<button type="button" id="act-train" class="action-row"' + (run.stamina < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--accent)">剑</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">瀑布练剑</span><span style="display:block;font-size:12px;color:var(--dim)">时机小游戏：劈开水幕练剑术 · 体力 -20</span></span></button>';
-  h += '<button type="button" id="act-wander" class="action-row"' + (run.stamina < 10 ? " disabled" : "") + '><span class="action-tile" style="background:var(--gold)">游</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">云游江湖</span><span style="display:block;font-size:12px;color:var(--dim)">随机奇遇：比武、劫镖、门派招揽、剑冢秘籍 · 体力 -10</span></span></button>';
-  var escortHint = run.enemies["龙门总镖头·龙在天"] !== undefined ? "与龙门镖局结了梁子，镖银减半 · 三档自选"
-    : run.allies.indexOf("龙门镖头·王铁山") >= 0 ? "王铁山关照，镖银 +20% · 三档自选"
-    : "安稳 / 寻常 / 险镖三档自选，风险越高镖银越厚";
-  h += '<button type="button" id="act-escort" class="action-row"' + (run.stamina < 18 ? " disabled" : "") + '><span class="action-tile" style="background:#5b8c5a">镖</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">押镖赚钱</span><span style="display:block;font-size:12px;color:var(--dim)">' + esc(escortHint) + '</span></span></button>';
-  var tourneyOk = rankIdx(run.fame) >= 4;
-  h += '<button type="button" id="act-tourney" class="action-row" style="border-color:var(--gold)"' + (!tourneyOk || run.stamina < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--ink);color:var(--gold-bright)">巅</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">华山论剑</span><span style="display:block;font-size:12px;color:var(--dim)">' + (tourneyOk ? "连胜三杰，可夺「天下第一」 · 体力 -20" : "需「一流高手」段位方可登山论剑") + '</span></span></button>';
-  if (run.stamina < 20) h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--accent-ink)">体力不支了——去「休整」里住店调息吧。</p>';
+  var roadLabel = run.roadDone ? "江湖路 · 已走完" : run.gatePhase ? "江湖路 · 待过关门槛" : "江湖路 · 继续赶路";
+  var roadHint = run.roadDone
+    ? "八章尽过，华山论剑在等你"
+    : run.gatePhase
+      ? "路线已走完——押镖送达一趟，或练剑三剑修为 ≥ " + gateTrainThreshold(run) + "，才能进下一章；失败即本世结束"
+      : "第 " + ((run.chapter || 0) + 1) + " 章「" + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + "」· 路线余 " + (run.route ? run.route.stepsLeft : 0) + " 步 · 限时余 " + chapterDaysLeft(run) + " 日 · 每步一个奇遇，步尽强制过关";
+  h += '<button type="button" id="act-road" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">路</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">' + roadLabel + '</span><span style="display:block;font-size:12px;color:var(--dim)">' + roadHint + '</span></span></button>';
+  var tourneyOk = !!run.roadDone;
+  h += '<button type="button" id="act-tourney" class="action-row" style="border-color:var(--gold)"' + (!tourneyOk || run.stamina < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--ink);color:var(--gold-bright)">巅</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">华山论剑</span><span style="display:block;font-size:12px;color:var(--dim)">' + (tourneyOk ? "连胜三杰，可夺「天下第一」 · 体力 -20" : "走完八章江湖路后开启——路没走完，论剑台不收") + '</span></span></button>';
+  if (run.stamina < 20) h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--accent-ink)">体力不支了——去「休整」里住店调息吧（住店也要耗 1 日，算进本章限时）。</p>';
   h += '</div>';
 
   /* 页签 */
@@ -1702,9 +1887,7 @@ function renderMain() {
   app.innerHTML = h;
 
   var t;
-  t = document.getElementById("act-train"); if (t) t.addEventListener("click", function () { if (S.run.stamina >= 20) { S.screen = "train"; render(); } });
-  t = document.getElementById("act-wander"); if (t) t.addEventListener("click", doWander);
-  t = document.getElementById("act-escort"); if (t) t.addEventListener("click", function () { if (S.run.stamina >= 18) { S.screen = "escort"; render(); } });
+  t = document.getElementById("act-road"); if (t) t.addEventListener("click", function () { S.screen = "route"; render(); });
   t = document.getElementById("act-tourney"); if (t) t.addEventListener("click", startTournament);
   app.querySelectorAll("[data-panel]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -1800,8 +1983,7 @@ function sectPanelHtml(run) {
       '<h3 class="font-cal" style="margin:0;font-size:24px">' + esc(sectName(run.sectId)) + '</h3>' +
       '<span style="font-size:14px;color:var(--gold)">贡献 ' + run.sectContrib + '</span></div>' +
       '<p style="margin:0;font-size:12px;color:var(--dim)">' + esc(sect ? sect.master : "") + '门下</p>' +
-      '<button type="button" id="btn-secttask" class="btn-accent" style="margin-top:.75rem;min-height:3rem;font-size:16px;font-weight:600"' + (run.stamina < 10 ? " disabled" : "") + '>领门派任务（体力 -10）</button>' +
-      '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;color:var(--dim)">切磋师兄弟、除恶、护送香客，都能攒贡献</p>' +
+      '<p style="margin:.75rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">行路期间以闯关为先，师门不再另派可反复刷的任务：门派贡献改由江湖路上的「门派差事」节点获得。</p>' +
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     TECHNIQUES.filter(function (t2) { return t2.sectId === run.sectId; }).forEach(function (t2) {
       var lvl = run.techLevels[t2.id];
@@ -1942,6 +2124,9 @@ function outcomeDeltas(o) {
   if (o.silver) d.push("银两 " + sgn(o.silver > 0 ? Math.round(o.silver * fate.silverMult) : o.silver));
   if (o.fame) d.push("名声 " + sgn(o.fame > 0 ? Math.round(o.fame * fate.fameMult) : o.fame));
   if (o.swordProg) d.push("剑术修为 +" + o.swordProg);
+  if (o.body) d.push("身法 +" + o.body + "（永久）");
+  if (o.insight) d.push("悟性 +" + o.insight + "（永久）");
+  if (o.maxHp) d.push("气血上限 +" + o.maxHp);
   if (o.pills) d.push("疗伤丹 " + sgn(o.pills));
   if (o.karma) d.push("侠义 " + sgn(o.karma));
   if (o.contrib) d.push("门派贡献 +" + o.contrib);
@@ -1971,7 +2156,7 @@ function doSectTask() {
 
 function startTournament() {
   var run = S.run;
-  if (!run || rankIdx(run.fame) < 4 || run.stamina < 20) return;
+  if (!run || !run.roadDone || run.stamina < 20) return;
   S.run = Object.assign({}, run, { stamina: run.stamina - 20 });
   saveSoon();
   startCombat(
@@ -1999,12 +2184,260 @@ function weaponCost() {
   return run.originId === "smith" ? Math.round(base * 0.7) : base;
 }
 
+/* ================= v6：江湖路（路线图 + 关卡签 + 过关门槛） ================= */
+function chapterDaysLeft(run) {
+  if (!run || typeof run.chapterDays !== "number") return 99;
+  return run.chapterDays - (run.day - (run.chapterDay0 || 1));
+}
+function gateTrainThreshold(run) {
+  return Math.max(20, 42 + (run.chapter || 0) * 2 - (S.meta.upgrades["jianxin"] || 0) * 8);
+}
+function chapterTabsHtml(run) {
+  var cur = run.roadDone ? CHAPTERS.length : (run.chapter || 0);
+  var chips = CHAPTERS.map(function (c, i) {
+    var state = (run.roadDone || i < cur) ? "done" : i === cur ? "now" : "lock";
+    var style = state === "done"
+      ? "background:#2f6f5e;color:#fff;border-color:#2f6f5e"
+      : state === "now"
+        ? "background:var(--gold-bright);color:#4a3200;border-color:var(--gold);font-weight:700"
+        : "background:var(--surface-2);color:var(--dim);border-color:var(--border);opacity:.7";
+    return '<span style="display:inline-block;border:1px solid;border-radius:999px;padding:2px 8px;font-size:12px;' + style + '">' + (state === "done" ? "✓ " : "") + (i + 1) + "·" + esc(c.name) + '</span>';
+  }).join("");
+  return '<div style="display:flex;flex-wrap:wrap;gap:.375rem" aria-label="关卡进度">' + chips + '</div>';
+}
+function findRouteNode(route, id) {
+  if (!route) return null;
+  for (var i = 0; i < route.layers.length; i++) {
+    for (var j = 0; j < route.layers[i].length; j++) {
+      if (route.layers[i][j].id === id) return route.layers[i][j];
+    }
+  }
+  return null;
+}
+function consumeRouteStep(nodeId) {
+  var run = S.run;
+  if (!run || !run.route) return;
+  var rt = run.route;
+  if (rt.visited.indexOf(nodeId) < 0) rt.visited.push(nodeId);
+  rt.current = nodeId;
+  rt.stepsLeft = Math.max(0, rt.stepsLeft - 1);
+  if (rt.stepsLeft <= 0) run.gatePhase = true;
+  S.routeChoice = null;
+  saveSoon();
+}
+function clearChapter() {
+  var run = S.run;
+  if (!run) return;
+  var ch = CHAPTERS[run.chapter || 0];
+  if ((run.chapter || 0) >= CHAPTERS.length - 1) {
+    run.roadDone = true;
+    run.gatePhase = false;
+    run.log = ["八章江湖路全部走完！「" + (ch ? ch.name : "") + "」已过——华山论剑的大门，自此为你敞开。"].concat(run.log).slice(0, 40);
+    S.chapterMsg = "江湖路走完了！回主界面，登华山论剑，夺天下第一。";
+  } else {
+    run.chapter = (run.chapter || 0) + 1;
+    run.chapterDay0 = run.day;
+    run.chapterDays = (CHAPTERS[run.chapter].days || 10) + (S.meta.upgrades["mingshi"] || 0) * 2;
+    run.route = genRoute(run.chapter, !!run.sectId);
+    run.gatePhase = false;
+    run.log = ["过关！自此踏入第 " + (run.chapter + 1) + " 章「" + CHAPTERS[run.chapter].name + "」。"].concat(run.log).slice(0, 40);
+    S.chapterMsg = "过关！第 " + (run.chapter + 1) + " 章「" + CHAPTERS[run.chapter].name + "」——新的路线已经铺开。";
+  }
+  saveSoon();
+}
+function onRouteNode(nodeId) {
+  var run = S.run;
+  if (!run || !run.route || run.gatePhase || run.roadDone) return;
+  var avail = run.route.edges[run.route.current] || [];
+  if (avail.indexOf(nodeId) < 0) return;
+  var node = findRouteNode(run.route, nodeId);
+  if (!node) return;
+  S.chapterMsg = "";
+  if (node.type === "event") {
+    var availEv = EVENTS.filter(function (e) { return !e.when || e.when(run); });
+    var ev = availEv[Math.floor(rng() * availEv.length)];
+    if (!ev) { S.routeChoice = { nodeId: nodeId, type: "train" }; render(); return; }
+    if (ev.id === S.lastEventId && availEv.length > 1) ev = availEv.find(function (e) { return e.id !== S.lastEventId; }) || ev;
+    S.lastEventId = ev.id;
+    S.currentEvent = ev;
+    S.pickedChoice = null;
+    S.eventResult = null;
+    S.routePending = nodeId;
+    S.screen = "event";
+    render();
+    return;
+  }
+  S.routeChoice = { nodeId: nodeId, type: node.type };
+  S.keepScroll = true;
+  render();
+}
+function renderRoute() {
+  var run = S.run;
+  if (!run) { S.screen = "start"; return render(); }
+  if (!run.route) { S.screen = "main"; return render(); }
+  var ch = CHAPTERS[run.chapter || 0] || CHAPTERS[0];
+  var rt = run.route;
+  var daysLeft = chapterDaysLeft(run);
+  var h = '<main class="wrap" style="padding-top:1rem">';
+  h += chapterTabsHtml(run);
+  h += '<div class="card" style="margin-top:.75rem">' +
+    '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
+    '<h2 class="font-cal" style="margin:0;font-size:26px">第 ' + ((run.chapter || 0) + 1) + ' 章 · ' + esc(ch.name) + '</h2>' +
+    '<span style="flex-shrink:0;font-size:12px;color:var(--gold)">版本 ' + GAME_VERSION + '</span></div>' +
+    '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">' + esc(ch.intro) + '</p>' +
+    '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
+    barHtml(run.hp, run.maxHp, "var(--accent)", "气血", run.hp + " / " + run.maxHp) +
+    barHtml(run.stamina, 100, "var(--gold)", "体力（本章预算）", run.stamina + " / 100") +
+    '</div>' +
+    '<p style="margin:.75rem 0 0;font-size:13px;line-height:1.7">' +
+    (run.roadDone
+      ? '<b>江湖路已走完</b>——华山论剑在等你。'
+      : run.gatePhase
+        ? '<b>路线已走完</b>，只剩过关门槛 · 本章限时余 <b style="color:var(--accent-ink)">' + daysLeft + ' 日</b>'
+        : '路线余 <b style="color:var(--gold)">' + rt.stepsLeft + ' 步</b> · 本章限时余 <b style="color:var(--accent-ink)">' + daysLeft + ' 日</b> · 每步耗体力 8、耗 1 日') +
+    '</p></div>';
+  if (S.chapterMsg) {
+    h += '<p style="margin:.75rem 0 0;border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface);padding:.75rem;font-size:14px;line-height:1.7" role="status">' + esc(S.chapterMsg) + '</p>';
+  }
+  if (run.roadDone) {
+    h += '<div class="card" style="margin-top:.75rem"><p class="font-cal" style="margin:0;text-align:center;font-size:22px;color:var(--gold)">✦ 八章尽过 · 华山论剑已开 ✦</p>' +
+      '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">八段路线、八道门槛，你都一步一步走过来了。回主界面，登华山之巅，连胜三杰，夺「天下第一」。</p></div>';
+  } else if (run.gatePhase) {
+    var th = gateTrainThreshold(run);
+    h += '<div class="card" style="margin-top:.75rem;border-color:var(--gold)">' +
+      '<h3 class="font-cal" style="margin:0;font-size:22px">过关门槛</h3>' +
+      '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7">路线走完不算过关——必须再闯过一道硬门槛，二选一：<b>押镖送达一趟</b>，或<b>练剑达标</b>。失败即本世结束，传承只结算一半，没有重试。</p>' +
+      '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
+      '<button type="button" id="gate-escort" class="action-row"><span class="action-tile" style="background:#5b8c5a">镖</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">押镖过关</span><span style="display:block;font-size:12px;color:var(--dim)">三档自选，送达即过关；半路败北或逃跑 = 闯关失败</span></span></button>' +
+      '<button type="button" id="gate-train" class="action-row"><span class="action-tile" style="background:var(--accent)">剑</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">练剑达标</span><span style="display:block;font-size:12px;color:var(--dim)">瀑布练剑三剑，修为合计 ≥ ' + th + ' 即过关；不达标 = 闯关失败</span></span></button>' +
+      '</div></div>';
+  } else {
+    /* 邻接路线图：分层节点 + 连线，金边可点、灰线不可点、未走作废 */
+    var W = 340, lh = 78, top = 30;
+    var pos = {};
+    rt.layers.forEach(function (layer, li) {
+      layer.forEach(function (nd, ni) {
+        var x = layer.length === 1 ? W / 2 : (W / (layer.length + 1)) * (ni + 1);
+        pos[nd.id] = { x: x, y: top + li * lh, layer: li };
+      });
+    });
+    var svgH = top * 2 + (rt.layers.length - 1) * lh;
+    var availIds = rt.edges[rt.current] || [];
+    var curLayer = pos[rt.current] ? pos[rt.current].layer : 0;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + svgH + '" style="width:100%;height:auto;display:block" role="img" aria-label="本章路线图">';
+    Object.keys(rt.edges).forEach(function (from) {
+      (rt.edges[from] || []).forEach(function (to) {
+        var p1 = pos[from], p2 = pos[to];
+        if (!p1 || !p2) return;
+        var passed = rt.visited.indexOf(from) >= 0 && rt.visited.indexOf(to) >= 0;
+        var open = from === rt.current;
+        svg += '<line x1="' + p1.x + '" y1="' + p1.y + '" x2="' + p2.x + '" y2="' + p2.y + '" stroke="' + (passed ? "#2f6f5e" : open ? "var(--gold)" : "var(--border)") + '" stroke-width="' + (passed || open ? 2.5 : 1.5) + '"' + (passed || open ? "" : ' stroke-dasharray="4 4" opacity=".7"') + ' />';
+      });
+    });
+    rt.layers.forEach(function (layer) {
+      layer.forEach(function (nd) {
+        var p = pos[nd.id];
+        var isCur = nd.id === rt.current;
+        var isVisited = rt.visited.indexOf(nd.id) >= 0;
+        var isAvail = availIds.indexOf(nd.id) >= 0;
+        var isDead = !isCur && !isVisited && !isAvail && p.layer <= curLayer + 1 && !(p.layer === curLayer + 1);
+        var fill = isCur ? "var(--gold-bright)" : isVisited ? "#2f6f5e" : isAvail ? "var(--surface)" : "var(--surface-2)";
+        var stroke = isAvail ? "var(--gold)" : isVisited ? "#2f6f5e" : "var(--border)";
+        var tcol = isCur ? "#4a3200" : isVisited ? "#fff" : isAvail ? "var(--text)" : "var(--dim)";
+        var nm = ROUTE_NODE_NAMES[nd.type] || "路口";
+        svg += '<g' + (isAvail ? ' data-node="' + nd.id + '" style="cursor:pointer"' : '') + ' opacity="' + (isDead ? ".4" : "1") + '">' +
+          '<circle cx="' + p.x + '" cy="' + p.y + '" r="17" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isAvail || isCur ? 3 : 1.5) + '" />' +
+          '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + tcol + '">' + esc(nm.charAt(0)) + '</text>' +
+          '<text x="' + p.x + '" y="' + (p.y + 30) + '" text-anchor="middle" font-size="10" fill="var(--dim)">' + esc(nm) + (isCur ? "（你在这）" : isVisited ? "（已过）" : isDead ? "（已作废）" : "") + '</text></g>';
+      });
+    });
+    svg += '</svg>';
+    h += '<div class="card" style="margin-top:.75rem"><h3 class="font-cal" style="margin:0;font-size:22px">路线图</h3>' +
+      '<p style="margin:.25rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">只能点与你当前节点有连线相邻的下一层节点（金边可点）；没走的节点就此作废，不能回头，不能重刷。</p>' +
+      '<div style="margin-top:.5rem">' + svg + '</div>';
+    if (!S.routeChoice) {
+      h += '<div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">';
+      availIds.forEach(function (id) {
+        var nd = findRouteNode(rt, id);
+        if (!nd) return;
+        h += '<button type="button" class="choice-btn" data-node="' + id + '" style="border-color:var(--gold)"><span style="font-size:16px;font-weight:600">下一步 → ' + esc(ROUTE_NODE_NAMES[nd.type] || "路口") + '</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">' + (nd.type === "event" ? "随机奇遇，福祸难料" : "点开看这一节点的两个选择") + '</span></button>';
+      });
+      h += '</div>';
+    }
+    if (S.routeChoice) {
+      var cNode = findRouteNode(rt, S.routeChoice.nodeId);
+      var choices = routeNodeChoices(S.routeChoice.type, run);
+      h += '<div style="margin-top:.75rem;border-top:1px dashed var(--border);padding-top:.75rem">' +
+        '<p class="font-cal" style="margin:0;font-size:20px">' + esc(cNode ? (ROUTE_NODE_NAMES[cNode.type] || "路口") : "路口") + '</p>' +
+        '<p style="margin:.25rem 0 0;font-size:12px;color:var(--dim)">选定即算走完这一步（体力 -8 · 一日），不能反悔。</p>' +
+        '<div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">';
+      choices.forEach(function (c2, i) {
+        var lockReason = c2.lock ? c2.lock(run) : null;
+        h += '<button type="button" class="choice-btn" data-rchoice="' + i + '"' + (lockReason ? " disabled" : "") + ' style="' + (lockReason ? "opacity:.45;" : "") + '">' +
+          '<span style="font-size:16px;font-weight:600">' + esc(c2.label) + '</span>' +
+          (lockReason
+            ? '<span style="display:block;margin-top:2px;font-size:12px;color:var(--accent-ink)">条件不足：' + esc(lockReason) + '</span>'
+            : (c2.hint ? '<span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">' + esc(c2.hint) + '</span>' : '')) +
+          '</button>';
+      });
+      h += '</div></div>';
+    }
+    h += '</div>';
+  }
+  h += '<button type="button" id="route-back" class="btn-plain" style="margin-top:.75rem;min-height:2.5rem;font-size:12px">回主界面</button>';
+  h += '</main>';
+  app.innerHTML = h;
+  app.querySelectorAll("[data-node]").forEach(function (el) {
+    el.addEventListener("click", function () { onRouteNode(el.getAttribute("data-node")); });
+  });
+  app.querySelectorAll("[data-rchoice]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!S.run || !S.routeChoice) return;
+      var chs = routeNodeChoices(S.routeChoice.type, S.run);
+      var choice = chs[Number(b.getAttribute("data-rchoice"))];
+      if (!choice || (choice.lock && choice.lock(S.run))) return;
+      var nodeId = S.routeChoice.nodeId;
+      var outcome = choice.resolve(S.run, luckBonus(), rng);
+      if (outcome.combat) {
+        var spec = outcome.combat;
+        var oc = Object.assign({}, outcome); delete oc.combat;
+        consumeRouteStep(nodeId);
+        var okc = applyOutcome(oc, false, -8);
+        if (!okc) return;
+        startCombat(spec, "route");
+        return;
+      }
+      consumeRouteStep(nodeId);
+      var ok = applyOutcome(outcome, true, -8);
+      if (!ok) return;
+      S.screen = "route";
+      render();
+    });
+  });
+  var ge = document.getElementById("gate-escort");
+  if (ge) ge.addEventListener("click", function () {
+    S.chapterMsg = "";
+    S.gateEscort = true;
+    S.escortTier = null;
+    S.screen = "escort";
+    render();
+  });
+  var gt = document.getElementById("gate-train");
+  if (gt) gt.addEventListener("click", function () {
+    S.chapterMsg = "";
+    S.gateTrain = true;
+    S.screen = "train";
+    render();
+  });
+  document.getElementById("route-back").addEventListener("click", function () { S.screen = "main"; render(); });
+}
+
 /* ================= 事件界面 ================= */
 function renderEvent() {
   var ev = S.currentEvent;
   var run = S.run;
   if (!ev || !run) { S.screen = "main"; return render(); }
-  var h = '<section class="wrap" style="padding-top:1rem"><div style="overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">';
+  var h = '<section class="wrap" style="padding-top:1rem">' + chapterTabsHtml(run) + '<div style="margin-top:.75rem;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">';
   if (ev.banner && BANNERS[ev.banner]) {
     h += '<img src="' + BANNERS[ev.banner].src + '" alt="' + esc(BANNERS[ev.banner].alt) + '" onerror="this.style.display=\'none\'" class="banner-in" style="height:9rem;width:100%;object-fit:cover;display:block" />';
   }
@@ -2054,7 +2487,14 @@ function renderEvent() {
       S.eventResult = null;
       S.currentEvent = null;
       S.pickedChoice = null;
-      S.screen = "main";
+      if (S.routePending) {
+        /* 这场奇遇是路线上的一步：回路线图，步数照算 */
+        consumeRouteStep(S.routePending);
+        S.routePending = null;
+        S.screen = "route";
+      } else {
+        S.screen = "main";
+      }
       render();
     });
     return;
@@ -2098,7 +2538,8 @@ function renderEnd() {
     '<p style="margin:1rem auto 0;max-width:28rem;white-space:pre-line;text-align:left;font-size:15px;line-height:2">' + esc(info.epitaph) + '</p>' +
     '<div style="margin-top:1rem;display:flex;justify-content:center;gap:1rem;font-size:14px;color:var(--dim)">' +
     '<span>胜 ' + r.duelsWon + ' 阵</span><span>斩敌 ' + r.kills + '</span><span>剑意「' + esc(INTENT_NAMES[r.intent] || "") + '」</span></div>' +
-    '<p style="margin:.75rem 0 0;font-size:14px;color:var(--gold)">本世留下传承点 <b>+' + info.legacy + '</b>（现有 ' + S.meta.legacy + '）</p></div>' +
+    '<p style="margin:.75rem 0 0;font-size:14px;color:var(--gold)">本世留下传承点 <b>+' + info.legacy + '</b>（现有 ' + S.meta.legacy + '）</p>' +
+    (info.partial ? '<p style="margin:.25rem 0 0;font-size:12px;color:var(--accent-ink)">闯关失败——传承只结算一半。下一世，换一条路线规划再来。</p>' : '') + '</div>' +
     '<div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">' +
     '<button type="button" id="btn-copy" style="min-height:3rem;width:100%;border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface);font-size:16px;color:var(--text)">' + (S.copied ? "已复制，去晒战绩吧" : "复制碑文 · 晒战绩") + '</button>' +
     '<button type="button" id="btn-again" class="btn-accent font-cal" style="min-height:3.5rem;font-size:24px;letter-spacing:.4em;text-indent:.4em">再 入 江 湖</button>' +
@@ -2133,7 +2574,9 @@ function renderTrain() {
   if (!run) { S.screen = "start"; return render(); }
   var results = [];
   var center = 30 + rng() * 40;
-  var lastText = "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。";
+  var lastText = S.gateTrain
+    ? "过关练剑——这一关的门槛：三剑修为合计 ≥ " + gateTrainThreshold(run) + "。达不到，本世就到此为止。出三剑，看能劈开几分水流。"
+    : "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。";
   var busy = false;
   var staminaCost = run.originId === "village" ? 14 : 20;
 
@@ -2210,10 +2653,18 @@ function renderTrain() {
     needle.stop();
     var total = results.reduce(function (a, b) { return a + b; }, 0);
     var shown = Math.round(total * fate.trainMult * (1 + run.insight * 0.03));
+    var gateLine = "";
+    if (S.gateTrain) {
+      var th = gateTrainThreshold(run);
+      gateLine = total >= th
+        ? '<p style="margin:0;text-align:center;font-size:14px;color:#3f6b3e">三剑合计 ' + total + '，过了达标线 ' + th + '——收功即过关！</p>'
+        : '<p style="margin:0;text-align:center;font-size:14px;color:var(--accent-ink)">三剑合计 ' + total + '，没到过关达标线 ' + th + '——收功即算闯关失败，本世结束，传承只结算一半。</p>';
+    }
     actEl.innerHTML = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
       '<p style="margin:0;text-align:center;font-size:14px">三剑练完，共得剑术修为 <b>' + shown + '</b>' + (fate.trainMult > 1 ? "（今日天命加成）" : "") + '</p>' +
-      '<button type="button" id="train-done" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600" disabled>收功（耗体力 ' + staminaCost + '，过一日）</button>' +
-      '<button type="button" id="train-cancel" class="btn-ghost" style="min-height:2.75rem;font-size:14px" disabled>算了，先回去</button></div>';
+      gateLine +
+      '<button type="button" id="train-done" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600" disabled>' + (S.gateTrain ? "收功验剑（耗体力 " + staminaCost + "，过一日）" : "收功（耗体力 " + staminaCost + "，过一日）") + '</button>' +
+      '<button type="button" id="train-cancel" class="btn-ghost" style="min-height:2.75rem;font-size:14px" disabled>' + (S.gateTrain ? "先不验，回门槛再想想" : "算了，先回去") + '</button></div>';
     setTimeout(function () {
       var d = document.getElementById("train-done"), c = document.getElementById("train-cancel");
       if (d) d.disabled = false;
@@ -2222,11 +2673,29 @@ function renderTrain() {
     document.getElementById("train-done").addEventListener("click", function () {
       var gain = Math.round(total * fate.trainMult);
       if (run.talentId === "jiangu") gain = Math.round(gain * 1.25);
+      if (S.gateTrain) {
+        var th2 = gateTrainThreshold(run);
+        S.gateTrain = false;
+        if (total >= th2) {
+          var okG = applyOutcome({ text: "过关练剑，三剑修为合计 " + total + "，过了 " + th2 + " 的达标线。瀑布之下练剑一日，剑术修为 +" + gain + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+          if (!okG) return;
+          clearChapter();
+          S.screen = "route";
+          render();
+          return;
+        }
+        endRun(S.run, "闯关失败", "练剑未达标——三剑修为合计 " + total + "，没到 " + th2 + " 的线。门槛不会为任何人放宽，这一关，没过去。", true);
+        return;
+      }
       applyOutcome({ text: "瀑布之下练剑一日，水落剑起，剑术修为 +" + gain + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
       S.screen = "main";
       render();
     });
-    document.getElementById("train-cancel").addEventListener("click", function () { S.screen = "main"; render(); });
+    document.getElementById("train-cancel").addEventListener("click", function () {
+      if (S.gateTrain) { S.gateTrain = false; S.screen = "route"; render(); return; }
+      S.screen = "main";
+      render();
+    });
   }
   showTap();
 }
@@ -2248,6 +2717,7 @@ function renderEscort() {
     var hs = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
       '<h2 class="font-cal" style="margin:0;font-size:24px">押镖上路</h2>' +
       '<p style="margin:.5rem 0 0;font-size:15px;line-height:1.7">龙门镖局有三趟镖等着人接。镖银越厚，半路越凶险——接哪趟，你自己掂量。</p>' +
+      (S.gateEscort ? '<p style="margin:.5rem 0 0;border-radius:6px;background:color-mix(in srgb, var(--accent) 10%, transparent);padding:.5rem;font-size:13px;line-height:1.7;color:var(--accent-ink)">这是过关押镖：送达即过关；半路败北或逃跑 = 闯关失败，本世结束，传承只结算一半。</p>' : '') +
       '<div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">';
     ESCORT_TIERS.forEach(function (t) {
       var afford = run.stamina >= t.stamina;
@@ -2270,7 +2740,11 @@ function renderEscort() {
         render();
       });
     });
-    document.getElementById("esc-cancel").addEventListener("click", function () { S.screen = "main"; render(); });
+    document.getElementById("esc-cancel").addEventListener("click", function () {
+      if (S.gateEscort) { S.gateEscort = false; S.screen = "route"; render(); return; }
+      S.screen = "main";
+      render();
+    });
     return;
   }
   var progress = 0, holding = false, fired = false;
@@ -2329,7 +2803,16 @@ function renderEscort() {
         fired = true;
         anim.stop();
         S.escortTier = null;
-        applyOutcome({ text: "这一镖走得顺风顺水。龙门镖局结清镖银，你的名号也在镖师圈里响了些。", silver: escortPay(tier.mult), fame: 2 }, true);
+        var okE = applyOutcome({ text: "这一镖走得顺风顺水。龙门镖局结清镖银，你的名号也在镖师圈里响了些。", silver: escortPay(tier.mult), fame: 2 }, true);
+        if (!okE) return;
+        if (S.gateEscort) {
+          /* 过关押镖平安送达 → 本章过关 */
+          S.gateEscort = false;
+          clearChapter();
+          S.screen = "route";
+          render();
+          return;
+        }
         S.screen = "main";
         render();
         return;
@@ -2354,6 +2837,7 @@ function renderEscort() {
     S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina + tier.stamina, 0, 100) });
     S.escortTier = null;
     saveSoon();
+    if (S.gateEscort) { S.gateEscort = false; S.screen = "route"; render(); return; }
     S.screen = "main";
     render();
   });
