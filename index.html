@@ -197,13 +197,13 @@ var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v));};
 var rng = Math.random;
 
 /* ================= 版本号（写死在游戏里，随存档一起保存，不能丢） =================
-   当前版本：v4
+   当前版本：v5
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v4";
+var GAME_VERSION = "v5";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v4 大改动：删除开局出身「寺院沙弥」（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
+var VERSION_NOTES = "v5 大改动：奇遇战斗回报全面下调约四到五成——山贼、黑店、镖队求援、小镇比武、夜探贼寨、劫镖的赏银与名声都砍了下来；解仇 / 报仇那条恩怨链砍得最狠（教训恶霸名声 13 → 7，了结赵横 26 两、名声 10，普通仇家 22 两、名声 9），不再花 20 体力就白拿一大把名声和钱。押镖改为三档自选：安稳镖（镖银 ×0.7、体力 18、遇袭约三成、毛贼劫道）、寻常镖（镖银 ×1.0、体力 24、遇袭约五成半、山贼劫道）、险镖（镖银 ×2、体力 32、遇袭约九成，半路杀出成名高手劫道，带蓄力重击、生死战——输了直接暴毙，逃跑丢镖还要赔最多 40 两）。每档的镖银、遇袭率和劫道者都明码写在选档卡上，风险自选。v4.1 小修复：把 v4 已删除的那个开局出身彻底清干净——它的名字、说明和一切相关字样从游戏里全部移除，开始页和游戏内再也看不到；旧存档照常读档（老出身自动按山村少年处理）。v4 大改动：删除该开局出身（不再开局白送剑意）；删除战斗终结技，以及整套内力 / 回蓝（内力条、命中回内力、调息回内力）。";
 
 function karmaTitle(karma) {
 if (karma >= 40) return "侠名远播";
@@ -379,8 +379,8 @@ if (style === "重") { atk *= 1.2; speed = Math.round(speed * 1.15);}
 var guardMax = kind === "boss" ? 90 : kind === "elite" ? 70 : kind === "disciple" ? 45 : kind === "duel" ? 50 : 40;
 return {
 name: name, style: style, hp: hp, maxHp: hp, atk: atk, speed: speed, guardMax: guardMax,
-rewardSilver: kind === "bandit"? 25 + t * 6: kind === "elite"? 60: 12,
-rewardFame: kind === "duel"? 10 + t * 2: kind === "elite"? 22: 7 + t
+rewardSilver: kind === "bandit"? 14 + t * 4: kind === "elite"? 35: 8,
+rewardFame: kind === "duel"? 6 + t: kind === "elite"? 12: 5 + t
 };
 }
 /* ---------- 奇遇事件 ---------- */
@@ -399,7 +399,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你长剑出鞘，寒光一闪——战！",
-          combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "山贼使的是势大力沉的重刀，一拥而上，你迎着刀光踏前一步。", winText: "山贼抱头鼠窜，丢下的包袱里有不少碎银。但有个逃走的回头死死盯了你一眼——梁子，结下了。", winSilver: 30, winFame: 8, winAddEnemy: { name: "黑风寨二当家·韩厉", chance: 0.4 } }
+          combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "山贼使的是势大力沉的重刀，一拥而上，你迎着刀光踏前一步。", winText: "山贼抱头鼠窜，丢下的包袱里有不少碎银。但有个逃走的回头死死盯了你一眼——梁子，结下了。", winSilver: 14, winFame: 6, winAddEnemy: { name: "黑风寨二当家·韩厉", chance: 0.4 } }
         };
       }
     },
@@ -410,7 +410,7 @@ var EVENTS = [
       resolve: function (r) {
         return r.silver >= 15
           ? { text: "你摸出十五两银子抛过去。山贼掂了掂，咧嘴让开了道。", silver: -15 }
-          : { text: "你摸遍全身也凑不齐十五两，山贼的脸沉了下来——只能打了！", combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "没钱？那就留下命来！", winText: "山贼被你打散，仓皇逃进林子。", winSilver: 18, winFame: 8 } };
+          : { text: "你摸遍全身也凑不齐十五两，山贼的脸沉了下来——只能打了！", combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "没钱？那就留下命来！", winText: "山贼被你打散，仓皇逃进林子。", winSilver: 10, winFame: 6 } };
       }
     },
     {
@@ -419,7 +419,7 @@ var EVENTS = [
       resolve: function (r, luck, r2) {
         return r2() < 0.35 + r.fame / 400 + luck
           ? { text: "你报上名号，剑尖轻挑。山贼们脸色大变，作鸟兽散。", check: "判定：名声 " + r.fame + " + 福缘 → 吓退成功", fame: 3 }
-          : { text: "「哪来的野小子！」——被识破了，只能动手。", check: "判定：名声 " + r.fame + " 不足以震慑 → 被识破", combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "山贼狞笑着围了上来。", winText: "一番苦战，山贼终究退了。", winSilver: 22, winFame: 8 } };
+          : { text: "「哪来的野小子！」——被识破了，只能动手。", check: "判定：名声 " + r.fame + " 不足以震慑 → 被识破", combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "山贼狞笑着围了上来。", winText: "一番苦战，山贼终究退了。", winSilver: 12, winFame: 6 } };
       }
     }
   ]
@@ -437,7 +437,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你按剑上前：「光天化日，欺负老人算什么本事？」",
-          combat: { kind: "duel", tier: Math.max(0, rk(r) - 1), stakes: "normal", intro: "恶霸啐了一口，抡起拳头就砸。", winText: "恶霸连滚带爬地跑了，临走撂下狠话：「我兄长赵横不会放过你！」老农千恩万谢，围观百姓齐声叫好。", winFame: 13, winKarma: 6, winAddEnemy: { name: "恶霸之兄·赵横", chance: 1 } }
+          combat: { kind: "duel", tier: Math.max(0, rk(r) - 1), stakes: "normal", intro: "恶霸啐了一口，抡起拳头就砸。", winText: "恶霸连滚带爬地跑了，临走撂下狠话：「我兄长赵横不会放过你！」老农千恩万谢，围观百姓齐声叫好。", winFame: 7, winKarma: 6, winAddEnemy: { name: "恶霸之兄·赵横", chance: 1 } }
         };
       }
     },
@@ -447,7 +447,7 @@ var EVENTS = [
       resolve: function (r, luck, r2) {
         return r2() < 0.35 + r.insight * 0.04 + luck
           ? { text: "你一番话说得恶霸面红耳赤，悻悻松手。老农拉着你直作揖。", fame: 8, karma: 4 }
-          : { text: "恶霸根本不吃这套，一把推开你——只能动手了。", combat: { kind: "duel", tier: Math.max(0, rk(r) - 1), stakes: "normal", intro: "恶霸抡拳便打。", winText: "恶霸被打趴在地，百姓拍手称快。", winFame: 12, winKarma: 5 } };
+          : { text: "恶霸根本不吃这套，一把推开你——只能动手了。", combat: { kind: "duel", tier: Math.max(0, rk(r) - 1), stakes: "normal", intro: "恶霸抡拳便打。", winText: "恶霸被打趴在地，百姓拍手称快。", winFame: 7, winKarma: 5 } };
       }
     },
     { label: "默默离开", hint: "名声 -3，侠义 -2", resolve: function () { return { text: "你低下头走开了。身后老农的哭声，堵得你心里发慌。", fame: -3, karma: -2 }; } }
@@ -534,7 +534,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你一掌拍碎桌角：「蒙汗药的味儿，当爷爷闻不出来？」后堂瞬间冲出三个提刀伙计。",
-          combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "黑店伙计提刀围上。", winText: "黑店被你挑了，柜台暗格里搜出不少不义之财。", winSilver: 45, winFame: 6 }
+          combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "黑店伙计提刀围上。", winText: "黑店被你挑了，柜台暗格里搜出些不义之财。", winSilver: 16, winFame: 5 }
         };
       }
     },
@@ -577,7 +577,7 @@ var EVENTS = [
   id: "local_tourney",
   title: "小镇比武",
   banner: "duel",
-  text: "镇上搭起擂台，红绸高挂：「以武会友，胜者赏银四十两。」台下已围了里三层外三层。",
+  text: "镇上搭起擂台，红绸高挂：「以武会友，胜者赏银二十五两。」台下已围了里三层外三层。",
   when: function (r) { return r.fame >= 30; },
   choices: [
     {
@@ -586,7 +586,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你纵身上台，抱拳环视：「在下讨教了。」",
-          combat: { kind: "duel", tier: rk(r), stakes: "friendly", intro: "对手是本地有名的好手，台下喝彩声起。", winText: "你连胜三阵，摘下红绸！镇人把你抛起来又接住。", winSilver: 40, winFame: 15 }
+          combat: { kind: "duel", tier: rk(r), stakes: "friendly", intro: "对手是本地有名的好手，台下喝彩声起。", winText: "你连胜三阵，摘下红绸！镇人把你抛起来又接住。", winSilver: 25, winFame: 10 }
         };
       }
     },
@@ -637,8 +637,8 @@ var EVENTS = [
         return {
           text: "来人是「" + name + "」。你放下茶盏，缓缓起身：「请。」",
           combat: isZhao
-            ? { kind: "boss", tier: tier, stakes: "deadly", enemyName: name, enemyStyle: "重", bossRush: true, intro: "赵横抡起九环大刀，刀风压得烛火乱晃。他招式不快，但每一刀都先蓄足了势——看清他抬刀的那一下，再挡不迟。", winText: "最后一刀落下，赵横的大刀脱手飞出。他怔了半晌，忽然抱拳：「我弟弟的事……是我没管教好。你的剑，我服。」江湖恩怨，到此为止。", winSilver: 60, winFame: 26, clearEnemyOnWin: name }
-            : { kind: "duel", tier: tier, stakes: "deadly", enemyName: name, intro: name + "兵刃出鞘，恨意如火。这一战，不是你死就是我活。", winText: "刀光落定。你扶起重伤的他，留下一瓶金疮药——江湖恩怨，到此为止。围观者无不动容。", winSilver: 50, winFame: 22, clearEnemyOnWin: name }
+            ? { kind: "boss", tier: tier, stakes: "deadly", enemyName: name, enemyStyle: "重", bossRush: true, intro: "赵横抡起九环大刀，刀风压得烛火乱晃。他招式不快，但每一刀都先蓄足了势——看清他抬刀的那一下，再挡不迟。", winText: "最后一刀落下，赵横的大刀脱手飞出。他怔了半晌，忽然抱拳：「我弟弟的事……是我没管教好。你的剑，我服。」江湖恩怨，到此为止。", winSilver: 26, winFame: 10, clearEnemyOnWin: name }
+            : { kind: "duel", tier: tier, stakes: "deadly", enemyName: name, intro: name + "兵刃出鞘，恨意如火。这一战，不是你死就是我活。", winText: "刀光落定。你扶起重伤的他，留下一瓶金疮药——江湖恩怨，到此为止。围观者无不动容。", winSilver: 22, winFame: 9, clearEnemyOnWin: name }
         };
       }
     },
@@ -661,7 +661,7 @@ var EVENTS = [
         var tier = r.enemies[name] != null ? r.enemies[name] : rk(r);
         return r2() < 0.4 + r.body * 0.02 + luck
           ? { text: "你撞碎窗棂翻上屋顶，几个起落甩掉了追兵。狼狈是狼狈了点，命要紧——但这笔账，下次只会更难还。", stamina: -30, strengthenEnemy: name }
-          : { text: "没跑出两条街就被堵在死巷里——只能打了！", hp: -12, combat: { kind: "duel", tier: tier, stakes: "deadly", enemyName: name, intro: "死巷之中，退无可退。", winText: "你浑身是血地走出巷子，身后无人再追。", winSilver: 40, winFame: 20, clearEnemyOnWin: name } };
+          : { text: "没跑出两条街就被堵在死巷里——只能打了！", hp: -12, combat: { kind: "duel", tier: tier, stakes: "deadly", enemyName: name, intro: "死巷之中，退无可退。", winText: "你浑身是血地走出巷子，身后无人再追。", winSilver: 20, winFame: 9, clearEnemyOnWin: name } };
       }
     }
   ]
@@ -716,7 +716,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你长啸一声跃入战圈，剑光到处，山贼阵脚大乱。",
-          combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "山贼使的是重刀，分出大半人手扑向你。", winText: "镖队脱险！镖头王铁山包了五十两银子硬塞给你，抱拳道：「这个人情，龙门镖局记下了。」", winSilver: 55, winFame: 10, winKarma: 8, winAddAlly: "龙门镖头·王铁山" }
+          combat: { kind: "bandit", tier: rk(r), stakes: "normal", intro: "山贼使的是重刀，分出大半人手扑向你。", winText: "镖队脱险！镖头王铁山包了二十两银子硬塞给你，抱拳道：「这个人情，龙门镖局记下了。」", winSilver: 20, winFame: 7, winKarma: 8, winAddAlly: "龙门镖头·王铁山" }
         };
       }
     },
@@ -760,7 +760,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你拔剑三寸：「请赐教。」",
-          combat: { kind: "duel", tier: rk(r), stakes: "friendly", intro: "青衣女侠剑光流转，路数难辨，先看清她的剑路再说。", winText: "三招过后她收剑而笑：「好剑法。」转身没入竹林，只留一缕剑香。你的名号，又多了一人传颂。", winFame: 12 }
+          combat: { kind: "duel", tier: rk(r), stakes: "friendly", intro: "青衣女侠剑光流转，路数难辨，先看清她的剑路再说。", winText: "三招过后她收剑而笑：「好剑法。」转身没入竹林，只留一缕剑香。你的名号，又多了一人传颂。", winFame: 8 }
         };
       }
     },
@@ -771,7 +771,7 @@ var EVENTS = [
   id: "bandit_camp",
   title: "夜探贼寨",
   banner: "wild",
-  text: "黑风寨盘踞此地多年，官府悬赏百两。月黑风高，你摸到了寨墙下——寨中灯火通明，守卫却比想象中松懈。",
+  text: "黑风寨盘踞此地多年，官府悬赏五十两。月黑风高，你摸到了寨墙下——寨中灯火通明，守卫却比想象中松懈。",
   when: function (r) { return rankIdx(r.fame) >= 2; },
   choices: [
     {
@@ -780,7 +780,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你翻墙而入，直取中军大帐。",
-          combat: { kind: "elite", tier: rk(r), stakes: "deadly", intro: "寨主披衣而起，鬼头刀带着风声劈来。", winText: "天亮时，你提着寨主的刀走出寨门。黑风寨自此除名，官府的赏银与百姓的万民伞，一并送到。", winSilver: 120, winFame: 20 }
+          combat: { kind: "elite", tier: rk(r), stakes: "deadly", intro: "寨主披衣而起，鬼头刀带着风声劈来。", winText: "天亮时，你提着寨主的刀走出寨门。黑风寨自此除名，官府的赏银与百姓的万民伞，一并送到。", winSilver: 55, winFame: 12 }
         };
       }
     },
@@ -801,7 +801,7 @@ var EVENTS = [
       resolve: function (r) {
         return {
           text: "你扯块黑布蒙脸，提剑拦住去路：「车留下，人可以走。」",
-          combat: { kind: "guard", tier: rk(r), stakes: "deadly", intro: "镖师头领的重枪已挺了过来——劫镖，就要见血。", winText: "镖车到手！车上是整箱的银锭。但这事瞒不住——龙门镖局的梁子，算是结死了。", winSilver: 130, winFame: 6, winKarma: -15, winAddEnemy: { name: "龙门总镖头·龙在天", chance: 1 } }
+          combat: { kind: "guard", tier: rk(r), stakes: "deadly", intro: "镖师头领的重枪已挺了过来——劫镖，就要见血。", winText: "镖车到手！车上是整箱的银锭。但这事瞒不住——龙门镖局的梁子，算是结死了。", winSilver: 55, winFame: 5, winKarma: -15, winAddEnemy: { name: "龙门总镖头·龙在天", chance: 1 } }
         };
       }
     },
@@ -1052,7 +1052,8 @@ var S = {
   pickedChoice: null,
   eventResult: null,
   keepScroll: false,
-  lastEventId: ""
+  lastEventId: "",
+  escortTier: null
 };
 function drawTalents() {
   var pool = TALENTS.map(function (t) { return t.id; });
@@ -1102,7 +1103,7 @@ function load() {
         if (!r.enemies || typeof r.enemies !== "object") r.enemies = {};
         if (!Array.isArray(r.allies)) r.allies = [];
         if (!r.bonds || typeof r.bonds !== "object") r.bonds = {};
-        if (r.originId === "monk") r.originId = "village";
+        if (!ORIGINS.some(function (x) { return x.id === r.originId; })) r.originId = "village";
         S.run = r;
       }
     }
@@ -1302,7 +1303,7 @@ function startCombat(spec, source, extra) {
   var enemy = makeEnemy(spec.kind, spec.tier, rng, extra.tourneyIdx, spec.enemyName);
   if (spec.enemyStyle) enemy.style = spec.enemyStyle;
   enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
-  S.combat = { spec: spec, enemy: enemy, source: source, tourneyIdx: extra.tourneyIdx, winContrib: extra.winContrib, escortPay: extra.escortPay };
+  S.combat = { spec: spec, enemy: enemy, source: source, tourneyIdx: extra.tourneyIdx, winContrib: extra.winContrib, escortPay: extra.escortPay, escortTier: extra.escortTier };
   S.screen = "combat";
   render();
 }
@@ -1378,8 +1379,16 @@ function handleCombatEnd(res) {
   }
   if (res.type === "fled") {
     nr.day += 1;
-    if (c.source === "escort") nr.fame = Math.max(0, nr.fame - 3);
-    nr.log = ["你虚晃一剑抽身退走。" + (c.source === "escort" ? "镖车丢在了山道上，镖局那边少不了要赔个不是。" : "")].concat(nr.log).slice(0, 40);
+    var fledNote = "";
+    if (c.source === "escort") {
+      nr.fame = Math.max(0, nr.fame - 3);
+      if (c.escortTier === "risky") {
+        var comp = Math.min(40, nr.silver);
+        nr.silver -= comp;
+        fledNote = "这是趟险镖，丢镖误事，镖局按规矩扣了你 " + comp + " 两赔银。";
+      }
+    }
+    nr.log = ["你虚晃一剑抽身退走。" + (c.source === "escort" ? "镖车丢在了山道上，镖局那边少不了要赔个不是。" + fledNote : "")].concat(nr.log).slice(0, 40);
     S.run = nr;
     S.combat = null;
     S.screen = "main";
@@ -1660,10 +1669,10 @@ function renderMain() {
   h += '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
   h += '<button type="button" id="act-train" class="action-row"' + (run.stamina < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--accent)">剑</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">瀑布练剑</span><span style="display:block;font-size:12px;color:var(--dim)">时机小游戏：劈开水幕练剑术 · 体力 -20</span></span></button>';
   h += '<button type="button" id="act-wander" class="action-row"' + (run.stamina < 10 ? " disabled" : "") + '><span class="action-tile" style="background:var(--gold)">游</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">云游江湖</span><span style="display:block;font-size:12px;color:var(--dim)">随机奇遇：比武、劫镖、门派招揽、剑冢秘籍 · 体力 -10</span></span></button>';
-  var escortHint = run.enemies["龙门总镖头·龙在天"] !== undefined ? "与龙门镖局结了梁子，镖银减半 · 体力 -15"
-    : run.allies.indexOf("龙门镖头·王铁山") >= 0 ? "王铁山关照，镖银 +20% · 体力 -15"
-    : "按住赶路护送镖车，小心劫镖 · 体力 -15";
-  h += '<button type="button" id="act-escort" class="action-row"' + (run.stamina < 15 ? " disabled" : "") + '><span class="action-tile" style="background:#5b8c5a">镖</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">押镖赚钱</span><span style="display:block;font-size:12px;color:var(--dim)">' + esc(escortHint) + '</span></span></button>';
+  var escortHint = run.enemies["龙门总镖头·龙在天"] !== undefined ? "与龙门镖局结了梁子，镖银减半 · 三档自选"
+    : run.allies.indexOf("龙门镖头·王铁山") >= 0 ? "王铁山关照，镖银 +20% · 三档自选"
+    : "安稳 / 寻常 / 险镖三档自选，风险越高镖银越厚";
+  h += '<button type="button" id="act-escort" class="action-row"' + (run.stamina < 18 ? " disabled" : "") + '><span class="action-tile" style="background:#5b8c5a">镖</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">押镖赚钱</span><span style="display:block;font-size:12px;color:var(--dim)">' + esc(escortHint) + '</span></span></button>';
   var tourneyOk = rankIdx(run.fame) >= 4;
   h += '<button type="button" id="act-tourney" class="action-row" style="border-color:var(--gold)"' + (!tourneyOk || run.stamina < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--ink);color:var(--gold-bright)">巅</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">华山论剑</span><span style="display:block;font-size:12px;color:var(--dim)">' + (tourneyOk ? "连胜三杰，可夺「天下第一」 · 体力 -20" : "需「一流高手」段位方可登山论剑") + '</span></span></button>';
   if (run.stamina < 20) h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--accent-ink)">体力不支了——去「休整」里住店调息吧。</p>';
@@ -1695,7 +1704,7 @@ function renderMain() {
   var t;
   t = document.getElementById("act-train"); if (t) t.addEventListener("click", function () { if (S.run.stamina >= 20) { S.screen = "train"; render(); } });
   t = document.getElementById("act-wander"); if (t) t.addEventListener("click", doWander);
-  t = document.getElementById("act-escort"); if (t) t.addEventListener("click", function () { if (S.run.stamina >= 15) { S.screen = "escort"; render(); } });
+  t = document.getElementById("act-escort"); if (t) t.addEventListener("click", function () { if (S.run.stamina >= 18) { S.screen = "escort"; render(); } });
   t = document.getElementById("act-tourney"); if (t) t.addEventListener("click", startTournament);
   app.querySelectorAll("[data-panel]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -1953,7 +1962,7 @@ function doSectTask() {
   if (roll < 0.4) {
     startCombat({ kind: "disciple", tier: rankIdx(S.run.fame), stakes: "friendly", intro: "演武场上，师兄弟抱拳相邀——同门切磋，点到为止。", winText: "你胜了这一场，师父在旁微微颔首。", winFame: 3 }, "sect", { winContrib: 10 });
   } else if (roll < 0.75) {
-    startCombat({ kind: "bandit", tier: rankIdx(S.run.fame), stakes: "normal", intro: "山下恶徒为祸乡里，师父命你下山除恶。", winText: "恶徒授首，乡民夹道相送。", winSilver: 20, winFame: 8 }, "sect", { winContrib: 15 });
+    startCombat({ kind: "bandit", tier: rankIdx(S.run.fame), stakes: "normal", intro: "山下恶徒为祸乡里，师父命你下山除恶。", winText: "恶徒授首，乡民夹道相送。", winSilver: 12, winFame: 6 }, "sect", { winContrib: 15 });
   } else {
     applyOutcome({ text: "你护送一批香客平安抵达山门，一路无话，却也踏实。", silver: 20, contrib: 8, stamina: -10 }, true);
     render();
@@ -1972,10 +1981,10 @@ function startTournament() {
   );
 }
 
-function escortPay() {
+function escortPay(mult) {
   var run = S.run;
   if (!run) return 0;
-  var pay = 26 + rankIdx(run.fame) * 9;
+  var pay = Math.round((26 + rankIdx(run.fame) * 9) * (mult == null ? 1 : mult));
   if (run.originId === "escort") pay = Math.round(pay * 1.25);
   if (run.talentId === "caoyun") pay = Math.round(pay * 1.2);
   if (run.enemies["龙门总镖头·龙在天"] !== undefined) pay = Math.round(pay * 0.5);
@@ -2222,16 +2231,54 @@ function renderTrain() {
   showTap();
 }
 
-/* ================= 押镖（按住赶路） ================= */
+/* ================= 押镖（按住赶路） =================
+   v5：押镖分三档自选——镖银倍率、体力、遇袭率、劫道者强度都不同，
+   每档的风险与回报明码写在选档卡上，高回报必须配高风险。 */
+var ESCORT_TIERS = [
+  { id: "safe", name: "安稳镖", mult: 0.7, stamina: 18, ambushChance: 0.3, tierDelta: -1, desc: "走官道大路，镖银薄些，胜在稳当。", risk: "遇袭约三成 · 毛贼劫道 · 输了破财养伤", journeyNote: "官道平坦，往来人多，顶多遇上几个毛贼。" },
+  { id: "normal", name: "寻常镖", mult: 1.0, stamina: 24, ambushChance: 0.55, tierDelta: 0, desc: "穿山过林的寻常镖路，镖银公道。", risk: "遇袭约五成半 · 山贼劫道 · 输了破财养伤", journeyNote: "山道两侧林深草密，留神劫镖的。" },
+  { id: "risky", name: "险镖", mult: 2.0, stamina: 32, ambushChance: 0.9, tierDelta: 1, desc: "贵重镖货，镖银翻倍——消息早走漏出去了。", risk: "遇袭约九成 · 成名高手劫道（带蓄力重击）· 生死战：输了暴毙，逃跑丢镖还要赔最多 40 两", journeyNote: "这趟货太扎眼，半路怕有成名高手拦道——留神！" }
+];
 function renderEscort() {
   var run = S.run;
   if (!run) { S.screen = "start"; return render(); }
+  var tier = ESCORT_TIERS.find(function (x) { return x.id === S.escortTier; }) || null;
+  if (!tier) {
+    /* 选档：三档的镖银、体力、遇袭率、劫道者全部明码标价 */
+    var hs = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
+      '<h2 class="font-cal" style="margin:0;font-size:24px">押镖上路</h2>' +
+      '<p style="margin:.5rem 0 0;font-size:15px;line-height:1.7">龙门镖局有三趟镖等着人接。镖银越厚，半路越凶险——接哪趟，你自己掂量。</p>' +
+      '<div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">';
+    ESCORT_TIERS.forEach(function (t) {
+      var afford = run.stamina >= t.stamina;
+      hs += '<button type="button" class="choice-btn" data-tier="' + t.id + '"' + (afford ? "" : " disabled") + ' style="' + (afford ? "" : "opacity:.45;") + '">' +
+        '<span style="font-size:16px;font-weight:600">' + t.name + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--gold)">镖银约 ' + escortPay(t.mult) + ' 两 · 体力 -' + t.stamina + '</span>' +
+        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--dim)">' + t.desc + '</span>' +
+        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--accent-ink)">' + t.risk + (afford ? "" : " · 体力不足") + '</span></button>';
+    });
+    hs += '</div>' +
+      '<button type="button" id="esc-cancel" class="btn-plain" style="margin-top:.5rem;min-height:2.5rem;font-size:12px">这趟不走了，回去</button>' +
+      '</div></section>';
+    app.innerHTML = hs;
+    app.querySelectorAll("[data-tier]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t2 = ESCORT_TIERS.find(function (x) { return x.id === b.getAttribute("data-tier"); });
+        if (!t2 || !S.run || S.run.stamina < t2.stamina) return;
+        S.escortTier = t2.id;
+        S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina - t2.stamina, 0, 100) });
+        saveSoon();
+        render();
+      });
+    });
+    document.getElementById("esc-cancel").addEventListener("click", function () { S.screen = "main"; render(); });
+    return;
+  }
   var progress = 0, holding = false, fired = false;
-  var ambushAt = 28 + rng() * 40;
+  var ambushAt = rng() < tier.ambushChance ? 28 + rng() * 40 : 1e9;
 
   var h = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
-    '<h2 class="font-cal" style="margin:0;font-size:24px">押镖上路</h2>' +
-    '<p style="margin:.5rem 0 0;font-size:15px;line-height:1.7">你接下龙门镖局的一趟镖，要护送镖车穿过前方山道。<b>按住</b>下方按钮催马赶路，松手镖车就会停下——山道两侧林深草密，留神劫镖的。</p>' +
+    '<h2 class="font-cal" style="margin:0;font-size:24px">押镖上路 · ' + tier.name + '</h2>' +
+    '<p style="margin:.5rem 0 0;font-size:15px;line-height:1.7">你护送镖车穿过前方山道，送达结镖银约 <b>' + escortPay(tier.mult) + ' 两</b>。<b>按住</b>下方按钮催马赶路，松手镖车就会停下——' + tier.journeyNote + '</p>' +
     '<div style="position:relative;margin-top:1.25rem;height:1.5rem;overflow:hidden;border-radius:999px;background:rgba(0,0,0,.15)" aria-hidden="true">' +
     '<div id="esc-fill" style="height:100%;background:var(--gold);width:0%"></div>' +
     '<span id="esc-cart" class="font-cal" style="position:absolute;top:50%;transform:translateY(-50%);font-size:18px;color:var(--accent-ink);left:-10px">镖</span></div>' +
@@ -2265,21 +2312,24 @@ function renderEscort() {
       if (progress >= ambushAt) {
         fired = true;
         anim.stop();
-        /* 遇袭 */
-        var pay = escortPay();
-        S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina - 15, 0, 100) });
+        /* 遇袭：劫道者强度由所选档位决定 */
+        var pay = escortPay(tier.mult);
+        S.escortTier = null;
         saveSoon();
         startCombat(
-          { kind: "bandit", tier: rankIdx(S.run.fame), stakes: "normal", intro: "两侧林中喊杀声起——劫镖的来了！护住镖车！", winText: "劫匪被杀散，镖车安然无恙，顺利送达。" },
+          tier.id === "risky"
+            ? { kind: "elite", tier: rankIdx(S.run.fame) + 1, stakes: "deadly", bossRush: true, intro: "山道前方一人横剑而立，气度森然——是冲着这趟镖来的成名高手！他出手前总先沉腰蓄势，看清那一下再挡。这一战，输了就是死。", winText: "高手被你逼退，镖车安然无恙，顺利送达。这一趟险镖，值了。" }
+            : { kind: "bandit", tier: Math.max(0, rankIdx(S.run.fame) + tier.tierDelta), stakes: "normal", intro: tier.id === "safe" ? "路边窜出几个毛贼，吆喝着要买路钱——护住镖车！" : "两侧林中喊杀声起——劫镖的来了！护住镖车！", winText: "劫匪被杀散，镖车安然无恙，顺利送达。" },
           "escort",
-          { escortPay: pay }
+          { escortPay: pay, escortTier: tier.id }
         );
         return;
       }
       if (progress >= 100) {
         fired = true;
         anim.stop();
-        applyOutcome({ text: "这一镖走得顺风顺水。龙门镖局结清镖银，你的名号也在镖师圈里响了些。", silver: escortPay(), fame: 2, stamina: -15 }, true);
+        S.escortTier = null;
+        applyOutcome({ text: "这一镖走得顺风顺水。龙门镖局结清镖银，你的名号也在镖师圈里响了些。", silver: escortPay(tier.mult), fame: 2 }, true);
         S.screen = "main";
         render();
         return;
@@ -2299,7 +2349,14 @@ function renderEscort() {
     holdBtn.addEventListener(evName, function () { setHold(false); });
   });
   holdBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-  document.getElementById("esc-cancel").addEventListener("click", function () { S.screen = "main"; render(); });
+  document.getElementById("esc-cancel").addEventListener("click", function () {
+    /* 半路不走了：退回已扣的体力，清掉档位 */
+    S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina + tier.stamina, 0, 100) });
+    S.escortTier = null;
+    saveSoon();
+    S.screen = "main";
+    render();
+  });
 }
 
 /* ================= 战斗（时机决斗） ================= */
