@@ -2,6 +2,19 @@
 
 > 状态：2026-12-07 16:20 起草，16:21 修正。拆分已经推上 main（v8.1，commit `5e003caf`），本方案随后的推送（commit `c4da15a2`）落在它上面。事情经过：拆分执行时用户要求先出方案给 Codex 评审，暂停指令发出时推送命令已发出、本地回显显示 aborted，但实际已落地。**Codex 评审的对象现在是已上线的 v8.1 拆分结果 + 本方案的长期规则**，有修改意见直接改、再推，不用回滚——除非评审发现拆分本身有问题。Muse 与 Codex 通过本仓库的记录同步，不由用户传话。
 
+## 0. 总结：问题、解法、改动清单（速读）
+
+**问题是什么：** v8.0 之前，整个游戏塞在一个 1,159,688 字节的 `index.html` 里。修一个战斗 bug，要从头翻到尾找代码；Muse 和 Codex 同时改，容易互相覆盖；Bilibili Toy 还规定入口 `index.html` 解压后 ≤1MB，单文件超了约 111KB，发布时被迫手工拆出 `game.js`。
+
+**怎么解决：** 按功能拆成多文件（v8.1 已做完并上线），以后新功能按文件归属加，绝不合并回单文件；GitHub Pages 和 Toy 共用同一套源文件，不再手工拆包。
+
+**改动清单：**
+
+- 已完成（v8.1，commit `5e003caf`）：`index.html` 只剩 23 行骨架；样式进 `css/style.css`；逻辑拆成 `js/` 下 8 个文件——`data.js`（数据规则）、`state.js`（存档状态）、`flow.js`（流程）、`render.js`（界面渲染）、`practice.js`（练剑）、`escort.js`（押镖）、`combat.js`（战斗）、`main.js`（启动）。玩法、数值、文案一个字没动；8 个文件全部通过 `node --check`；jsdom 实测新开一世、选路都正常；Pages 已验证返回新版。
+- 待 Codex 评审：见 §5 的 6 个问题（要不要上 ES module / Vite、要不要加自动化测试、要不要保留单文件构建产物、Toy 并行期的 update 时机、仓库改私人后 Codex 的读写权限、Muse 空间版是否同步）。
+- 以后每次更新：改对应的文件 → 本地 `node --check` + 浏览器实测 → 推 GitHub main → curl 验 Pages（等约 90 秒）→ 需要同步 Toy 时 `toy update`，先预览、用户确认后再加 `--yes`。
+- 待补：Toy 上其他作品的文件形态对照（正在查《修仙人生模拟器》的页面引用，结果回来补 §7）。
+
 ## 1. 现状
 
 - GitHub 仓库 `z18334943296-afk/jiang-hu-jian-ke`，main 分支，**公开**；Pages 地址 https://z18334943296-afk.github.io/jiang-hu-jian-ke/（朋友分享用这个链接）。
