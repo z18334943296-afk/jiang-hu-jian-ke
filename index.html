@@ -210,10 +210,13 @@ var rng = Math.random;
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v7.5";
+var GAME_VERSION = "v7.6";
+var DEBUG_MODE = false;
+try { DEBUG_MODE = /[?&]debug=1/.test(location.search || "") || localStorage.getItem("jianghu-debug") === "1"; } catch (e) { DEBUG_MODE = /[?&]debug=1/.test(location.search || ""); } /* 调试模式：仅 ?debug=1 开启，正式玩家看不到 */
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v7.5：①练剑验关成绩与奖励修为分开显示，验关只看原始三剑合计；②险镖生死文案按章节统一，前三章败北只赔货主、跌名声，第 4 章起才是生死战；③途中已见过路况再取消押镖，按弃镖结算，不再退还全部体力重抽路线。v7.4：险镖单段基础拦截15%，整趟基础约47.8%，风险最高35%一段；选档与赶路显示实际概率。v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
+var VERSION_NOTES = "v7.6：①第 6 章限时 15 日 → 17 日，难度稍降；②死亡结算加显眼的「死因」栏，写清因为什么死的、死在哪一章；③加调试模式（地址加 ?debug=1）：可跳章、满状态、门槛已达成，不用一关一关打过去才能调试。v7.5：①练剑验关成绩与奖励修为分开显示，验关只看原始三剑合计；②险镖生死文案按章节统一，前三章败北只赔货主、跌名声，第 4 章起才是生死战；③途中已见过路况再取消押镖，按弃镖结算，不再退还全部体力重抽路线。v7.4：险镖单段基础拦截15%，整趟基础约47.8%，风险最高35%一段；选档与赶路显示实际概率。v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
 var VERSION_LOG = [
+{ v: "v7.6", items: ["第 6 章限时 15 日 → 17 日，难度稍降。", "死亡结算加「死因」栏：写清死因、章节、气血与名声。", "调试模式：地址加 ?debug=1 可跳到任意章、满血满体、门槛已达成。"] },
 { v: "v7.5", items: ["练剑显示分开：验关成绩（原始三剑合计）与奖励修为（含加成）各算各的。", "险镖生死文案按章节统一：前三章败北只赔货主、跌名声，第 4 章起输了殁命、弃镖闯关失败。", "途中取消押镖堵漏：走完一段、见过抉择或打过一场后再取消，按弃镖结算，不退体力。"] },
 { v: "v7.4", items: ["诡剑每次防御60%概率变位，重击敌人每轮35%概率蓄力，均保留预警。", "修正奇遇防重复时总选池中第一项的偏置。", "险镖基础单段拦截15%，前四段各抽一次，整趟基础约47.8%；选择可调整风险，单段最高35%。", "三档选档卡标明单段与整趟基础概率；不再声称险镖必遇高手。"] },
 { v: "v7.3", items: ["剑骨天成覆盖所有剑术修为奖励，练剑预览与实际到账一致。", "满血禁用战斗服丹，回血提示按实际恢复量显示；同归于尽不再误判胜利。", "切到后台暂停时机条与防御倒计时，返回后继续。"] },
@@ -992,7 +995,7 @@ var CHAPTERS = [
   { name: "镖路风波", steps: 4, days: 12, intro: "镖路之上，风波不断。步步都要踩稳。" },
   { name: "门派试炼", steps: 5, days: 13, intro: "各派都在看着你。这一关，考的是真功夫。" },
   { name: "恩怨了结", steps: 5, days: 14, intro: "旧账新仇，都在这一段路上等你。" },
-  { name: "塞北江南", steps: 6, days: 15, intro: "从塞北的风沙走到江南的烟雨，路越长，心越定。" },
+  { name: "塞北江南", steps: 6, days: 17, intro: "从塞北的风沙走到江南的烟雨，路越长，心越定。" },
   { name: "武林大会", steps: 6, days: 16, intro: "群雄毕至。走到这里的人，已经没有弱者。" },
   { name: "华山之巅", steps: 7, days: 18, intro: "最后一段路，通向华山之巅。走完它，论剑台上见。" }
 ];
@@ -1372,10 +1375,11 @@ function endRun(finalRun, ending, cause, partial) {
     ending: ending,
     rankTitle: ending === "天下第一" ? "天下第一" : rankTitle(finalRun.fame),
     days: finalRun.day,
-    epitaph: epitaph
+    epitaph: epitaph,
+    cause: cause || ""
   });
   S.chronicle = S.chronicle.slice(0, 30);
-  S.endInfo = { ending: ending, epitaph: epitaph, legacy: gained, run: finalRun, partial: !!partial };
+  S.endInfo = { ending: ending, epitaph: epitaph, legacy: gained, run: finalRun, partial: !!partial, cause: cause || "" };
   S.run = null;
   S.combat = null;
   S.currentEvent = null;
@@ -2100,6 +2104,11 @@ function renderMain() {
   if (run.stamina < 20) h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--accent-ink)">体力不支了——去「休整」里住店调息吧（住店也要耗 1 日，算进本章限时）。</p>';
   h += '</div>';
 
+  /* 调试模式：只在 ?debug=1 时出现 */
+  if (DEBUG_MODE) {
+    h += '<div style="margin-top:.75rem;border:1px dashed var(--accent);border-radius:var(--radius);background:var(--surface-2);padding:.75rem"><p class="font-cal" style="margin:0;font-size:18px;color:var(--accent-ink)">🛠 调试模式（仅 ?debug=1 可见，正式玩家看不到）</p><p style="margin:.25rem 0 0;font-size:12px;color:var(--dim)">跳章只换章节和路线，不改属性——跳过去太弱会被打死，先点“满状态”再跳。跳章后本章门槛进度重置。</p><div style="margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.375rem">' + CHAPTERS.map(function (c, i) { return '<button type="button" class="choice-btn" data-debug-chapter="' + i + '" style="flex:1 1 22%;text-align:center;font-size:13px">跳到第 ' + (i + 1) + ' 章</button>'; }).join("") + '</div><div style="margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.375rem"><button type="button" class="choice-btn" data-debug-boost style="flex:1 1 30%;font-size:13px">满血满体 +200 两 +3 丹</button><button type="button" class="choice-btn" data-debug-gate style="flex:1 1 30%;font-size:13px">本章门槛已达成</button><button type="button" class="choice-btn" data-debug-off style="flex:1 1 30%;font-size:13px">退出调试</button></div></div>';
+  }
+
   /* 页签 */
   h += '<div id="panel-tabs" style="margin-top:1rem;display:flex;gap:.5rem" role="tablist" aria-label="江湖面板">';
   [["sword", "剑谱"], ["sect", "门派"], ["rest", "休整"], ["legacy", "传承"]].forEach(function (pair) {
@@ -2146,6 +2155,10 @@ function renderMain() {
     });
   });
   document.getElementById("btn-tostart").addEventListener("click", function () { S.screen = "start"; render(); });
+  app.querySelectorAll("[data-debug-chapter]").forEach(function (b) { b.addEventListener("click", function () { debugJumpToChapter(Number(b.getAttribute("data-debug-chapter"))); }); });
+  app.querySelectorAll("[data-debug-boost]").forEach(function (b) { b.addEventListener("click", function () { debugBoost(); }); });
+  app.querySelectorAll("[data-debug-gate]").forEach(function (b) { b.addEventListener("click", function () { debugGateDone(); }); });
+  app.querySelectorAll("[data-debug-off]").forEach(function (b) { b.addEventListener("click", function () { try { localStorage.removeItem("jianghu-debug"); } catch (e) {} location.search = ""; }); });
   bindSwordPanel(run);
   bindSectPanel(run);
   bindRestPanel(run);
@@ -2595,6 +2608,47 @@ function clearChapter() {
   }
   saveSoon();
 }
+
+/* ================= 调试模式（仅 ?debug=1 开启） ================= */
+function debugJumpToChapter(idx) {
+  var run = S.run;
+  if (!run || !DEBUG_MODE) return;
+  idx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+  if (idx === (run.chapter || 0)) { S.screen = "route"; render(); return; }
+  S.gateEscort = false; S.gateTrain = false; S.escortJourney = null;
+  if (idx >= CHAPTERS.length - 1) {
+    /* 最后一章不能走 clearChapter（它会直接判路走完）：直接落到第 8 章 */
+    run.chapter = idx;
+    run.chapterDay0 = run.day;
+    run.chapterDays = (CHAPTERS[idx].days || 10) + (S.meta.upgrades["mingshi"] || 0) * 2;
+    run.escortsDone = 0; run.escortsAny = 0; run.gateTrainDone = false;
+    run.route = genRoute(idx, !!run.sectId);
+    run.gatePhase = false; run.roadDone = false;
+    run.log = ["【调试】跳到第 " + (idx + 1) + " 章「" + CHAPTERS[idx].name + "」。"].concat(run.log).slice(0, 40);
+  } else {
+    run.chapter = idx - 1;
+    clearChapter(); /* 进到目标章：生成新路线、重置本章门槛进度 */
+    run.log = ["【调试】跳到第 " + (idx + 1) + " 章「" + CHAPTERS[idx].name + "」。"].concat(run.log).slice(0, 40);
+  }
+  saveSoon();
+  S.screen = "route"; render();
+}
+function debugBoost() {
+  var run = S.run;
+  if (!run || !DEBUG_MODE) return;
+  S.run = Object.assign({}, run, { hp: run.maxHp, stamina: 100, silver: run.silver + 200, pills: Math.min(9, run.pills + 3), log: ["【调试】满血满体，银两 +200，疗伤丹 +3。"].concat(run.log).slice(0, 40) });
+  saveSoon(); render();
+}
+function debugGateDone() {
+  var run = S.run;
+  if (!run || !DEBUG_MODE) return;
+  run.escortsDone = 1; run.escortsAny = 1; run.gateTrainDone = true;
+  if (run.route) run.route.stepsLeft = 0;
+  run.gatePhase = true;
+  run.log = ["【调试】本章门槛已达成，可直接出关。"].concat(run.log).slice(0, 40);
+  saveSoon(); render();
+}
+
 function onRouteNode(nodeId) {
   var run = S.run;
   if (!run || !run.route || run.gatePhase || run.roadDone) return;
@@ -2901,6 +2955,7 @@ function renderEnd() {
     '<p class="font-cal" style="margin:0;font-size:20px;color:var(--gold)">' + (info.ending === "天下第一" ? "✦ 仙 籍 ✦" : "✦ 碑 文 ✦") + '</p>' +
     '<h2 class="font-cal" style="margin:.25rem 0 0;font-size:36px">' + esc(r.name) + '</h2>' +
     '<p style="margin:.25rem 0 0;font-size:14px;color:var(--dim)">' + esc(originName(r.originId)) + '出身 · ' + esc(info.ending) + '</p>' +
+    (info.cause && (info.ending === "战死" || info.ending === "闯关失败" || info.ending === "止步华山") ? '<p style="margin:.75rem auto 0;max-width:28rem;border:1px solid var(--accent);border-radius:var(--radius);background:color-mix(in srgb, var(--accent) 10%, transparent);padding:.75rem;text-align:left;font-size:15px;line-height:1.7"><b style="color:var(--accent-ink)">死因：</b>' + esc(info.cause) + '<br><span style="font-size:12px;color:var(--dim)">死于第 ' + ((r.chapter || 0) + 1) + ' 章「' + esc((CHAPTERS[r.chapter || 0] || {}).name || "") + '」· 气血 ' + r.hp + ' / ' + r.maxHp + ' · 名声 ' + r.fame + '</span></p>' : '') +
     '<p style="margin:1rem auto 0;max-width:28rem;white-space:pre-line;text-align:left;font-size:15px;line-height:2">' + esc(info.epitaph) + '</p>' +
     '<div style="margin-top:1rem;display:flex;justify-content:center;gap:1rem;font-size:14px;color:var(--dim)">' +
     '<span>胜 ' + r.duelsWon + ' 阵</span><span>斩敌 ' + r.kills + '</span><span>剑意「' + esc(INTENT_NAMES[r.intent] || "") + '」</span></div>' +
