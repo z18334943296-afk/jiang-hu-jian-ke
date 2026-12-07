@@ -27,7 +27,7 @@ function endRun(finalRun, ending, cause, partial) {
   S.meta.legacy += gained;
   S.meta.lives += 1;
   S.meta.bestRank = Math.max(S.meta.bestRank, rankIdx(finalRun.fame));
-  if (ending === "天下第一" && S.meta.titles.indexOf("天下第一") < 0) S.meta.titles.push("天下第一");
+  if ((ending === "天下第一" || EPILOGUE_ENDINGS.indexOf(ending) >= 0) && S.meta.titles.indexOf("天下第一") < 0) S.meta.titles.push("天下第一"); /* v8.3：走天下第一篇三条路的结局也算夺过魁，称号只记一次 */
   S.chronicle.unshift({
     heroName: finalRun.name,
     ending: ending,
@@ -195,7 +195,7 @@ function handleCombatEnd(res) {
     S.combat = null;
     if (c.source === "tournament") {
       var idx = c.tourneyIdx || 0;
-      if (idx >= 2) { saveSoon(); endRun(nr, "天下第一", ""); return; }
+      if (idx >= 2) { saveSoon(); startEpilogue(); return; } /* v8.3：夺魁后先进「天下第一篇」，走完一路再结算 */
       /* v7：论剑阵间不再回血——伤只能靠疗伤丹养，喘口气就得迎下一阵 */
       nr.log = ["论剑间隙，你喘了口气，按住伤口——伤不会自己好。下一阵——" + (idx === 0 ? "「铁掌」裴千钧" : "「无影剑」柳飞烟") + "。"].concat(nr.log).slice(0, 40);
       S.run = nr;

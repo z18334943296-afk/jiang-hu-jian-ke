@@ -20,6 +20,7 @@ function render() {
   if (S.screen === "event") return renderEvent();
   if (S.screen === "summary") return renderSummary();
   if (S.screen === "revenge") return renderRevenge();
+  if (S.screen === "epilogue") return renderEpilogue();
   if (S.screen === "end") return renderEnd();
 }
 
