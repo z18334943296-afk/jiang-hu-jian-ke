@@ -210,10 +210,11 @@ var rng = Math.random;
    版本号规则：小改动、小 bug、小修复用小数点版本，比如 v4.1、v4.2；
    比较大的改动直接升大版本号，比如 V5、V6、V7、V8。
    每次改版必须同步改这里的 GAME_VERSION，主界面每次进入都显示。 */
-var GAME_VERSION = "v7.4";
+var GAME_VERSION = "v7.5";
 var VERSION_RULE = "版本号规则：小改动、小 bug、小修复用小数点版本（如 v4.1、v4.2）；比较大的改动直接升大版本号（如 V5、V6、V7、V8）。";
-var VERSION_NOTES = "v7.4：险镖单段基础拦截15%，整趟基础约47.8%，风险最高35%一段；选档与赶路显示实际概率。v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
+var VERSION_NOTES = "v7.5：①练剑验关成绩与奖励修为分开显示，验关只看原始三剑合计；②险镖生死文案按章节统一，前三章败北只赔货主、跌名声，第 4 章起才是生死战；③途中已见过路况再取消押镖，按弃镖结算，不再退还全部体力重抽路线。v7.4：险镖单段基础拦截15%，整趟基础约47.8%，风险最高35%一段；选档与赶路显示实际概率。v7.3 修复：修为加成与到账统一、满血不耗丹、实际回血提示、同归于尽判定及后台防御计时。v7.2 小修复：战斗防御——格挡区变位提前预警（会变、往哪边变、什么时候挡都写明），防御针改左右往返，变位到针哪一侧都能等到再挡，变位后反应时间重新给满、超时不再加罚，不再出现往左移防不住、两波被带走。v7.1 小改动：①出关门槛按章节递进——第 1 章任意一档镖送达或练剑达标二选一即可出关，第 2–3 章任意档押镖＋练剑两项都过，第 4 章起才只认险镖送达；关口卡、路线页脚、步尽日志、押镖选档与结算文案全部按章节动态显示。②更新公告移入右侧边缘竖签呼出的抽屉，精简为每版一句话，主界面只留版本徽章。③主按钮统一朱红渐变印章风，选卡加「已选」徽章，全按钮加按压回弹。④出身选择新增「随机出身 · 交给天意」。⑤天赋池 6 → 10，新增轻身提纵、丹心妙手、回春体魄、行路无阻，均已接进撤退、服丹、休息、押镖体力的实际计算。";
 var VERSION_LOG = [
+{ v: "v7.5", items: ["练剑显示分开：验关成绩（原始三剑合计）与奖励修为（含加成）各算各的。", "险镖生死文案按章节统一：前三章败北只赔货主、跌名声，第 4 章起输了殁命、弃镖闯关失败。", "途中取消押镖堵漏：走完一段、见过抉择或打过一场后再取消，按弃镖结算，不退体力。"] },
 { v: "v7.4", items: ["诡剑每次防御60%概率变位，重击敌人每轮35%概率蓄力，均保留预警。", "修正奇遇防重复时总选池中第一项的偏置。", "险镖基础单段拦截15%，前四段各抽一次，整趟基础约47.8%；选择可调整风险，单段最高35%。", "三档选档卡标明单段与整趟基础概率；不再声称险镖必遇高手。"] },
 { v: "v7.3", items: ["剑骨天成覆盖所有剑术修为奖励，练剑预览与实际到账一致。", "满血禁用战斗服丹，回血提示按实际恢复量显示；同归于尽不再误判胜利。", "切到后台暂停时机条与防御倒计时，返回后继续。"] },
 { v: "v7.2", items: ["战斗防御修复：格挡区变位提前预警，防御针改左右往返，左右都能防住，变位后反应时间重新给满。"] },
@@ -2940,7 +2941,7 @@ function renderTrain() {
   var results = [];
   var center = 30 + rng() * 40;
   var lastText = S.gateTrain
-    ? "过关练剑——本章门槛：" + gateProgressText(run) + "；练剑这一项要三剑修为合计 ≥ " + gateTrainThreshold(run) + "。达不到线，本世就到此为止。出三剑，看能劈开几分水流。"
+    ? "过关练剑——本章门槛：" + gateProgressText(run) + "；练剑这一项要验关成绩（原始三剑合计） ≥ " + gateTrainThreshold(run) + "，天命/剑骨加成只算进奖励修为、不算进验关成绩。达不到线，本世就到此为止。出三剑，看能劈开几分水流。"
     : "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。";
   var busy = false;
   var staminaCost = run.originId === "village" ? 14 : 20;
@@ -3022,11 +3023,11 @@ function renderTrain() {
     if (S.gateTrain) {
       var th = gateTrainThreshold(run);
       gateLine = total >= th
-        ? '<p style="margin:0;text-align:center;font-size:14px;color:#3f6b3e">三剑合计 ' + total + '，过了达标线 ' + th + '——练剑这一项达标了！' + (gateMode(run) === "or" ? "第一章二选一，收功后回关口点「出关」即可进下一章。" : "收功后回关口，还差押镖送达一趟，两项齐了「出关」才会点亮。") + '</p>'
-        : '<p style="margin:0;text-align:center;font-size:14px;color:var(--accent-ink)">三剑合计 ' + total + '，没到过关达标线 ' + th + '——收功即算闯关失败，本世结束，传承只结算一半。</p>';
+        ? '<p style="margin:0;text-align:center;font-size:14px;color:#3f6b3e">验关成绩 ' + total + '（原始三剑合计），过了达标线 ' + th + '——练剑这一项达标了！' + (gateMode(run) === "or" ? "第一章二选一，收功后回关口点「出关」即可进下一章。" : "收功后回关口，还差押镖送达一趟，两项齐了「出关」才会点亮。") + '</p>'
+        : '<p style="margin:0;text-align:center;font-size:14px;color:var(--accent-ink)">验关成绩 ' + total + '（原始三剑合计），没到过关达标线 ' + th + '——收功即算闯关失败，本世结束，传承只结算一半。</p>';
     }
     actEl.innerHTML = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
-      '<p style="margin:0;text-align:center;font-size:14px">三剑练完，共得剑术修为 <b>' + shown + '</b>' + (fate.trainMult > 1 ? "（今日天命加成）" : "") + '</p>' +
+      '<p style="margin:0;text-align:center;font-size:14px">三剑练完，验关成绩 <b>' + total + '</b>（原始三剑合计）· 奖励修为 <b>' + shown + '</b>' + (shown !== total ? "（含天命/剑骨加成）" : "") + '</p>' +
       gateLine +
       '<button type="button" id="train-done" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600" disabled>' + (S.gateTrain ? "收功验剑（耗体力 " + staminaCost + "，过一日）" : "收功（耗体力 " + staminaCost + "，过一日）") + '</button>' +
       '<button type="button" id="train-cancel" class="btn-ghost" style="min-height:2.75rem;font-size:14px" disabled>' + (S.gateTrain ? "先不验，回门槛再想想" : "算了，先回去") + '</button></div>';
@@ -3042,7 +3043,7 @@ function renderTrain() {
         var th2 = gateTrainThreshold(run);
         S.gateTrain = false;
         if (total >= th2) {
-          var okG = applyOutcome({ text: "过关练剑，三剑修为合计 " + total + "，过了 " + th2 + " 的达标线。瀑布之下练剑一日，剑术修为 +" + credited + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+          var okG = applyOutcome({ text: "过关练剑，验关成绩 " + total + "（原始三剑合计），过了 " + th2 + " 的达标线。瀑布之下练剑一日，奖励修为 +" + credited + "（验关成绩 " + total + "，含加成后到账）。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
           if (!okG) return;
           S.run.gateTrainDone = true;
           S.chapterMsg = gateMet(S.run)
@@ -3053,7 +3054,7 @@ function renderTrain() {
           render();
           return;
         }
-        endRun(S.run, "闯关失败", "练剑未达标——三剑修为合计 " + total + "，没到 " + th2 + " 的线。门槛不会为任何人放宽，这一关，没过去。", true);
+        endRun(S.run, "闯关失败", "练剑未达标——验关成绩 " + total + "（原始三剑合计），没到 " + th2 + " 的线。门槛不会为任何人放宽，这一关，没过去。", true);
         return;
       }
       applyOutcome({ text: "瀑布之下练剑一日，水落剑起，剑术修为 +" + credited + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
@@ -3078,7 +3079,7 @@ function renderTrain() {
 var ESCORT_TIERS = [
   { id: "safe", name: "安稳镖", mult: 0.7, stamina: 18, segs: 3, tierDelta: -1, ambushBase: 0.3, desc: "走官道大路，共 3 段路，镖银薄些，胜在稳当。", risk: "劫道的多是毛贼 · 输了被抢、赔货主、跌名声", journeyNote: "官道平坦，往来人多，顶多遇上几个毛贼。" },
   { id: "normal", name: "寻常镖", mult: 1.0, stamina: 24, segs: 4, tierDelta: 0, ambushBase: 0.5, desc: "穿山过林的寻常镖路，共 4 段路，镖银公道。", risk: "山贼劫道 · 输了被抢、赔货主、跌名声", journeyNote: "山道两侧林深草密，留神劫镖的。" },
-  { id: "risky", name: "险镖", mult: 2.0, stamina: 32, segs: 5, tierDelta: 1, ambushBase: 0.15, desc: "贵重镖货，共 5 段路，镖银翻倍——消息早走漏出去了。", risk: "成名高手劫道（结算险镖段位 +2，带蓄力重击）· 生死战：输了暴毙，弃镖 = 闯关失败", journeyNote: "这趟货太扎眼，途中可能遇到成名高手，并非每趟必遇——留神！" }
+  { id: "risky", name: "险镖", mult: 2.0, stamina: 32, segs: 5, tierDelta: 1, ambushBase: 0.15, desc: "贵重镖货，共 5 段路，镖银翻倍——消息早走漏出去了。", risk: "成名高手劫道（结算险镖段位 +2，带蓄力重击）· 第 4 章起生死战：输了殁命、弃镖 = 闯关失败；前三章败北只赔货主、跌名声", journeyNote: "这趟货太扎眼，途中可能遇到成名高手，并非每趟必遇——留神！" }
 ];
 function escortTierDef(id) {
   return ESCORT_TIERS.find(function (x) { return x.id === id; }) || ESCORT_TIERS[1];
@@ -3099,7 +3100,7 @@ function startJourney(tier) {
   S.escortJourney = {
     tierId: tier.id, tierName: tier.name, seg: 1, segs: tier.segs,
     pay: escortPay(tier.mult), cargo: 100, phase: "travel",
-    choiceType: "", ambushKind: "", riskPlus: 0, lastChoice: "",
+    choiceType: "", ambushKind: "", riskPlus: 0, lastChoice: "", departed: false,
     msg: "镖车出镇，" + tier.journeyNote + "按住按钮催马赶路，走完一段是一段。"
   };
 }
@@ -3113,6 +3114,7 @@ function journeyChips(j) {
 function journeyNextSegment(note) {
   var j = S.escortJourney;
   if (!j) { S.screen = "main"; render(); return; }
+  j.departed = true; /* 走完一段 / 见过抉择 / 打过一场：再取消就是途中弃镖，不再退体力 */
   j.seg += 1;
   j.phase = "travel";
   j.choiceType = "";
@@ -3245,7 +3247,7 @@ function journeyEliteCombat() {
     stakes: "deadly",
     bossRush: true,
     title: "押镖 · 成名高手劫道",
-    intro: "成名高手横剑拦道，气度森然——他出手前总先沉腰蓄势，看清那一下再挡。这一战没有退路：赢了送镖过关，输了就是死。",
+    intro: "成名高手横剑拦道，气度森然——他出手前总先沉腰蓄势，看清那一下再挡。" + (gateMode(run) === "risky" ? "这一战没有退路：赢了送镖过关，输了就是死。" : "前三章不取性命：赢了送镖过关，输了只赔货主、跌名声，养好伤还能再来；第 4 章起才是生死战。"),
     winText: "高手被你逼退，镖车安然无恙。这一趟险镖，走通了。"
   }, "escort", { escortTier: j.tierId });
 }
@@ -3431,7 +3433,7 @@ function renderEscort() {
       '<p id="esc-pct" style="margin:.375rem 0 0;text-align:center;font-size:12px;color:var(--dim)">本段路程 0%</p>' +
       '<button type="button" id="esc-hold" class="big-btn" style="margin-top:.75rem;min-height:5rem" aria-label="按住赶路">按 住 赶 路</button>' +
       '<p style="margin:.5rem 0 0;text-align:center;font-size:12px;color:var(--dim)">按住走完这一段（约 2 秒）；松手镖车就会停下。前方是岔路、探子、涨水，还是劫道者，谁也说不准。</p>' +
-      '<button type="button" id="esc-cancel" class="btn-plain" style="margin-top:.5rem;min-height:2.5rem;font-size:12px">这趟不走了，回去（退还体力）</button>';
+      '<button type="button" id="esc-cancel" class="btn-plain" style="margin-top:.5rem;min-height:2.5rem;font-size:12px">' + (j.departed ? (S.gateEscort && gateMode(run) === "risky" ? "途中弃镖，回去（弃镖 = 闯关失败，本世结束）" : "途中弃镖，回去（赔货主 60~80 两、名声 -5）") : "这趟不走了，回去（退还体力）") + '</button>';
   } else if (j.phase === "choice") {
     var def = JOURNEY_CHOICES[j.choiceType] || JOURNEY_CHOICES.fork;
     h += '<div style="margin-top:1rem;border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface-2);padding:1rem">' +
@@ -3456,7 +3458,7 @@ function renderEscort() {
       '<p class="font-cal" style="margin:0;font-size:20px;color:var(--accent-ink)">' + (j.ambushKind === "elite" ? "成名高手劫道" : "山贼劫道") + '</p>' +
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     if (j.ambushKind === "elite") {
-      h += '<button type="button" class="choice-btn" data-jambush="0"><span style="font-size:16px;font-weight:600">拔剑，生死一战</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">成名高手不谈买卖——赢了继续送镖，输了就是死</span></button>' +
+      h += '<button type="button" class="choice-btn" data-jambush="0"><span style="font-size:16px;font-weight:600">拔剑，' + (gateMode(run) === "risky" ? "生死一战" : "迎战") + '</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">成名高手不谈买卖——赢了继续送镖，' + (gateMode(run) === "risky" ? "输了就是死" : "前三章输了只赔货主、跌名声") + '</span></button>' +
         '<button type="button" class="choice-btn" data-jambush="1"><span style="font-size:16px;font-weight:600">弃镖脱身</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--accent-ink)">' + (S.gateEscort && gateMode(run) === "risky" ? "这是结算险镖：弃镖 = 闯关失败，本世结束" : "丢镖赔货主（60~80 两）、名声 -5") + '</span></button>';
     } else {
       var tollB = Math.max(5, Math.round(j.pay * 0.2));
@@ -3516,6 +3518,7 @@ function renderEscort() {
   });
   holdBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   document.getElementById("esc-cancel").addEventListener("click", function () {
+    if (j.departed) { abandonJourney(); return; } /* 已见过路况：按弃镖结算，不退体力、不重抽路线 */
     var tier = escortTierDef(j.tierId);
     S.run = Object.assign({}, S.run, { stamina: clamp(S.run.stamina + escortStaminaCost(S.run, tier), 0, 100) });
     S.escortJourney = null;
