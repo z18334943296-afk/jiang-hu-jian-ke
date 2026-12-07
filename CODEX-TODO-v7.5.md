@@ -67,3 +67,10 @@
 - 以当前 GitHub `main` 的实际代码为基线。处理测试版要先注明源码版本与 GitHub 版的对应关系，逐项标出刻意保留的差异。
 - 改完升版：小改动升小数点版本（v7.5 → v7.6），同步改 `GAME_VERSION`、`VERSION_NOTES`、`VERSION_LOG`，主界面每次进入都显示。
 - 改完本地回归验证后推送到 GitHub main，汇报每项的改动位置、验证结果和新版本号。
+
+## v8.1 代码布局（2026-12-07，Muse 已拆分并推送）
+
+- 游戏不再是单个 `index.html`。`index.html` 只剩 23 行骨架，样式在 `css/style.css`，逻辑按功能拆成 8 个普通 `<script src>` 文件，按 data → state → flow → render → practice → escort → combat → main 的顺序加载，共享全局作用域（不是 ES module）。
+- 定位规则：改打斗只动 `js/combat.js`，改押镖只动 `js/escort.js`，改练剑只动 `js/practice.js`，改数据（章节/天赋/敌人）只动 `js/data.js`，改界面只动 `js/render.js`。新系统新开文件并在 `index.html` 里按顺序引用，**不要再把代码合并回单文件**。
+- 拆分验证：拼接回去的 JS 与原三段脚本逐字节一致（除版本号 3 处）；从共享块拆出的 5 个文件（flow/render/escort/combat/main）在文件头各补了一行 `"use strict";`，因为原先它们共用所在块开头的严格模式声明；8 个文件全部通过 `node --check`；jsdom 加载实测新开一世、选路三张卡都正常。
+- 评审请见 `REFACTOR-PLAN.md` §5 的 6 个问题，结论请写进该文件或本文件，不要只口头说。

@@ -20,3 +20,9 @@
 
 - 改游戏后，重新从 GitHub main 的 index.html 拆出 Toy 包（同一套拆法），用 `toy update 63391377128448 <包目录>`，先出预览、用户确认后再加 `--yes` 提交。slug 保持不变，别走删除-重建。
 - GitHub Pages 版和 Toy 包是两份产物：Pages 版保持单文件，Toy 包保持拆分，改完两边都要同步验证。
+
+## v8.1 布局变化（2026-12-07）
+
+- GitHub 版已拆成多文件（`index.html` + `css/style.css` + `js/*.js`，见 `REFACTOR-PLAN.md`）。以后 Toy 包直接用同一套多文件，不再需要手工拆 `game.js`。
+- 审核中的仍是 v8.0 旧包（id 63391377128448），不要动它；过审后如需更新，用 `toy update 63391377128448 <新包目录>`，先预览、用户确认后再加 `--yes`。
+- `~/workspace/toy-jianghu/` 的本地 Toy 包尚未同步成新布局，更新 Toy 之前先从 GitHub 最新版重建该目录。
