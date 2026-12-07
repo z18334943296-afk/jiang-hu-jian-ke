@@ -1,5 +1,6 @@
 # 给 Codex 的待办（v7.5 之后）
 
+- 分工（用户 2026-12-07 定）：能改的 Muse 直接改（包括用领到的免费 AI 去改），不要再推给 Codex；改完写记录推到 GitHub 上同步给 Codex。Codex 只做 Muse 改不了的（见下）和复核。
 - 基线：GitHub main，游戏 v7.5（Muse 2026-12-07 从 v7.4 d0c45b4 改出，未动游戏规则数值，只改了下面“已改”三项）。
 - 来源：Codex 审查意见 `CODEX-REVIEW-v7.4.md`（提交 3f08efd）+ 用户指令“能动手改的 Muse 改，改不了的整理日志给 Codex”。
 - 本文只新增待办，不改 `index.html`。**不要用旧测试版覆盖当前 GitHub 游戏文件。**
