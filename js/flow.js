@@ -1,0 +1,406 @@
+"use strict";
+/* ================= 游戏流程 ================= */
+function swordProgReward(run, amount) {
+  return Math.round(Math.round(amount) * (run.talentId === "jiangu" ? 1.25 : 1));
+}
+function gainSwordProg(nr, amount, notes) {
+  nr.swordProg += swordProgReward(nr, amount);
+  while (nr.swordProg >= 100) {
+    nr.swordProg -= 100;
+    nr.sword += 1;
+    notes.push("剑术精进——剑术已至 " + nr.sword + "！");
+  }
+}
+function gainIntent(nr, notes) {
+  if (nr.intent < 5) {
+    nr.intent += 1;
+    notes.push("剑意精进——「" + INTENT_NAMES[nr.intent] + "」！");
+  } else {
+    gainSwordProg(nr, 20, notes);
+  }
+}
+
+function endRun(finalRun, ending, cause, partial) {
+  var epitaph = epitaphFor(finalRun, ending, cause);
+  var gained = legacyFor(finalRun, ending);
+  if (partial) gained = Math.max(3, Math.floor(gained * 0.5)); /* 闯关失败：传承只结算一半 */
+  S.meta.legacy += gained;
+  S.meta.lives += 1;
+  S.meta.bestRank = Math.max(S.meta.bestRank, rankIdx(finalRun.fame));
+  if (ending === "天下第一" && S.meta.titles.indexOf("天下第一") < 0) S.meta.titles.push("天下第一");
+  S.chronicle.unshift({
+    heroName: finalRun.name,
+    ending: ending,
+    rankTitle: ending === "天下第一" ? "天下第一" : rankTitle(finalRun.fame),
+    days: finalRun.day,
+    epitaph: epitaph,
+    cause: cause || ""
+  });
+  S.chronicle = S.chronicle.slice(0, 30);
+  S.endInfo = { ending: ending, epitaph: epitaph, legacy: gained, run: finalRun, partial: !!partial, cause: cause || "" };
+  S.run = null;
+  S.combat = null;
+  S.currentEvent = null;
+  S.panel = null;
+  S.screen = "end";
+  saveSoon();
+  render();
+}
+
+function applyOutcome(o, advanceDay, baseStamina) {
+  if (!S.run) return false;
+  baseStamina = baseStamina || 0;
+  var nr = Object.assign({}, S.run, { techLevels: Object.assign({}, S.run.techLevels) });
+  var notes = [];
+  if (o.hp) nr.hp = clamp(nr.hp + o.hp, 0, nr.maxHp);
+  if (o.silver) nr.silver = Math.max(0, nr.silver + (o.silver > 0 ? Math.round(o.silver * fate.silverMult) : o.silver));
+  if (o.fame) nr.fame = Math.max(0, nr.fame + (o.fame > 0 ? Math.round(o.fame * fate.fameMult) : o.fame));
+  if (o.pills) nr.pills = clamp(nr.pills + o.pills, 0, 9);
+  if (o.body) nr.body += o.body; /* 永久增益：身法 */
+  if (o.insight) nr.insight += o.insight; /* 永久增益：悟性 */
+  if (o.maxHp) { nr.maxHp += o.maxHp; nr.hp = clamp(nr.hp + o.maxHp, 0, nr.maxHp); }
+  if (o.contrib) nr.sectContrib += o.contrib;
+  if (o.swordProg) gainSwordProg(nr, o.swordProg, notes);
+  if (o.intentUp) gainIntent(nr, notes);
+  if (o.weaponUp) {
+    if (nr.weaponIdx < WEAPONS.length - 1) {
+      nr.weaponIdx += 1;
+      notes.push("佩剑换作「" + (WEAPONS[nr.weaponIdx] ? WEAPONS[nr.weaponIdx].name : "宝剑") + "」。");
+    } else nr.silver += 80;
+  }
+  if (o.learnTech && !nr.techLevels[o.learnTech]) {
+    nr.techLevels[o.learnTech] = 1;
+    notes.push("习得《" + technique(o.learnTech).name + "》！");
+    if (technique(o.learnTech).dmg > technique(nr.equippedTech).dmg) {
+      nr.equippedTech = o.learnTech;
+      notes.push("已改修《" + technique(o.learnTech).name + "》。");
+    }
+  }
+  if (o.joinSect) {
+    nr.sectId = o.joinSect;
+    nr.sectContrib = 0;
+    notes.push("入" + sectName(o.joinSect) + "门下。");
+  }
+  if (o.karma) {
+    nr.karma = clamp(nr.karma + o.karma, -100, 100);
+    notes.push(o.karma > 0 ? "侠义 +" + o.karma + "。" : "侠义 " + o.karma + "。");
+  }
+  if (o.addEnemy && nr.enemies[o.addEnemy] === undefined) {
+    nr.enemies = Object.assign({}, nr.enemies);
+    nr.enemies[o.addEnemy] = rankIdx(nr.fame) + 1;
+    notes.push("结下仇家：「" + o.addEnemy + "」——这段恩怨，早晚要了。");
+  }
+  if (o.addAlly && nr.allies.indexOf(o.addAlly) < 0) {
+    nr.allies = nr.allies.concat([o.addAlly]);
+    nr.bonds = Object.assign({}, nr.bonds || {});
+    nr.bonds[o.addAlly] = Math.min(5, (nr.bonds[o.addAlly] || 0) + 1);
+    notes.push("结交「" + o.addAlly + "」——多条朋友多条路。");
+  } else if (o.addAlly) {
+    nr.bonds = Object.assign({}, nr.bonds || {});
+    nr.bonds[o.addAlly] = Math.min(5, (nr.bonds[o.addAlly] || 0) + 1);
+    notes.push("与「" + o.addAlly + "」的交情又深了一层。");
+  }
+  if (o.clearEnemy && nr.enemies[o.clearEnemy] !== undefined) {
+    var restE = Object.assign({}, nr.enemies);
+    delete restE[o.clearEnemy];
+    nr.enemies = restE;
+    notes.push("与「" + o.clearEnemy + "」的恩怨两清。");
+  }
+  if (o.strengthenEnemy && nr.enemies[o.strengthenEnemy] !== undefined) {
+    nr.enemies = Object.assign({}, nr.enemies);
+    nr.enemies[o.strengthenEnemy] = (nr.enemies[o.strengthenEnemy] || 0) + 1;
+  }
+  if (o.leaveSect) {
+    nr.sectId = null;
+    nr.sectContrib = 0;
+    notes.push("你已不在师门名册之上，从此自立门户。");
+  }
+  if (o.setContrib !== undefined) nr.sectContrib = o.setContrib;
+  nr.stamina = clamp(nr.stamina + baseStamina + (o.stamina || 0), 0, 100);
+  if (advanceDay) {
+    nr.day += 1;
+    /* v7：日子过去不会自己长好伤——每日自动回血已删除，气血只能靠疗伤丹回 */
+  }
+  nr.log = [o.text].concat(notes, nr.log).slice(0, 40);
+  if (nr.hp <= 0) {
+    endRun(nr, "战死", o.death || "重伤不治，倒在了江湖路上。");
+    return false;
+  }
+  S.run = nr;
+  saveSoon();
+  return true;
+}
+
+function startCombat(spec, source, extra) {
+  extra = extra || {};
+  var enemy = makeEnemy(spec.kind, spec.tier, rng, extra.tourneyIdx, spec.enemyName);
+  if (spec.enemyStyle) enemy.style = spec.enemyStyle;
+  enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
+  S.combat = { spec: spec, enemy: enemy, source: source, tourneyIdx: extra.tourneyIdx, winContrib: extra.winContrib, escortPay: extra.escortPay, escortTier: extra.escortTier };
+  S.screen = "combat";
+  render();
+}
+
+function handleCombatEnd(res) {
+  if (!S.run || !S.combat) return;
+  var c = S.combat;
+  var run = S.run;
+  var before = { silver: run.silver, fame: run.fame };
+  var nr = Object.assign({}, run, { hp: res.hp, pills: res.pills, techLevels: Object.assign({}, run.techLevels) });
+  var notes = [];
+  var journey = c.source === "escort" ? S.escortJourney : null;
+  var sumTitle = c.source === "escort" ? "押镖 · " + (journey ? journey.tierName : "镖路")
+    : c.source === "tournament" ? "华山论剑"
+    : c.source === "revenge" ? "复仇了结 · " + c.enemy.name
+    : (c.spec.title || c.enemy.name);
+  function destScreen() {
+    if (c.source === "route") return "route";
+    if (c.source === "revenge") return "revenge";
+    if (c.source === "event" && S.routePending) { consumeRouteStep(S.routePending); S.routePending = null; return "route"; }
+    return "main";
+  }
+  if (res.type === "win") {
+    nr.duelsWon += 1;
+    if (c.spec.stakes !== "friendly") nr.kills += 1;
+    var silver = Math.round((c.spec.winSilver != null ? c.spec.winSilver : c.enemy.rewardSilver) * fate.silverMult * (run.talentId === "caoyun" ? 1.2 : 1));
+    var fame = Math.round((c.spec.winFame != null ? c.spec.winFame : c.enemy.rewardFame) * fate.fameMult);
+    nr.silver += silver;
+    nr.fame += fame;
+    if (c.winContrib) { nr.sectContrib += c.winContrib; notes.push("门派贡献 +" + c.winContrib + "。"); }
+    if (c.spec.winKarma) {
+      nr.karma = clamp(nr.karma + c.spec.winKarma, -100, 100);
+      notes.push(c.spec.winKarma > 0 ? "侠义 +" + c.spec.winKarma + "——江湖上又多了一个记你好的人。" : "侠义 " + c.spec.winKarma + "——这事传出去，正派人士怕是要皱眉了。");
+    }
+    if (c.spec.winAddEnemy && rng() < c.spec.winAddEnemy.chance && nr.enemies[c.spec.winAddEnemy.name] === undefined) {
+      nr.enemies = Object.assign({}, nr.enemies);
+      nr.enemies[c.spec.winAddEnemy.name] = rankIdx(nr.fame) + 1;
+      notes.push("结下仇家：「" + c.spec.winAddEnemy.name + "」——这段恩怨，早晚要了。");
+    }
+    if (c.spec.winAddAlly && nr.allies.indexOf(c.spec.winAddAlly) < 0) {
+      nr.allies = nr.allies.concat([c.spec.winAddAlly]);
+      nr.bonds = Object.assign({}, nr.bonds || {});
+      nr.bonds[c.spec.winAddAlly] = Math.min(5, (nr.bonds[c.spec.winAddAlly] || 0) + 1);
+      notes.push("结交「" + c.spec.winAddAlly + "」——多条朋友多条路。");
+    }
+    if (c.spec.clearEnemyOnWin && nr.enemies[c.spec.clearEnemyOnWin] !== undefined) {
+      var rest = Object.assign({}, nr.enemies);
+      delete rest[c.spec.clearEnemyOnWin];
+      nr.enemies = rest;
+      notes.push("与「" + c.spec.clearEnemyOnWin + "」的恩怨，就此了结。");
+    }
+    if (res.crits >= 2 && rng() < 0.3) gainIntent(nr, notes);
+    nr.day += 1;
+    nr.log = [c.spec.winText + "（银两 +" + silver + "，名声 +" + fame + "）"].concat(notes, nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    if (c.source === "tournament") {
+      var idx = c.tourneyIdx || 0;
+      if (idx >= 2) { saveSoon(); endRun(nr, "天下第一", ""); return; }
+      /* v7：论剑阵间不再回血——伤只能靠疗伤丹养，喘口气就得迎下一阵 */
+      nr.log = ["论剑间隙，你喘了口气，按住伤口——伤不会自己好。下一阵——" + (idx === 0 ? "「铁掌」裴千钧" : "「无影剑」柳飞烟") + "。"].concat(nr.log).slice(0, 40);
+      S.run = nr;
+      saveSoon();
+      showSummary({
+        heading: "论剑 · 第 " + (idx + 1) + " 阵胜",
+        title: sumTitle,
+        text: c.spec.winText,
+        deltas: summaryDeltas(before, nr),
+        notes: notes.concat(["阵间不疗伤：气血不会自己回，囊中疗伤丹可以在下一阵出剑前服下。"])
+      }, function () {
+        startCombat(
+          {
+            kind: "boss", tier: 6, stakes: "deadly", bossRush: true,
+            intro: idx === 0 ? "裴千钧双掌一错，劲风扑面——铁掌无情，只能硬碰硬！他的重掌都先蓄势再发，看清抬掌的那一下。" : "柳飞烟的剑看不见影子。最后一战，定天下第一！",
+            winText: idx === 0 ? "铁掌败了。第二阵，胜！" : ""
+          },
+          "tournament",
+          { tourneyIdx: idx + 1 }
+        );
+      });
+      return;
+    }
+    if (journey) {
+      saveSoon();
+      showSummary({
+        heading: "押镖 · 退敌",
+        title: sumTitle,
+        text: c.spec.winText,
+        deltas: summaryDeltas(before, nr),
+        notes: notes.concat(["镖车无恙：当前镖银 " + journey.pay + " 两 · 货物完好 " + journey.cargo + "% · 已走 " + journey.seg + " / " + journey.segs + " 段。"])
+      }, function () { advanceJourneyAfterFight(); });
+      return;
+    }
+    saveSoon();
+    var destW = destScreen();
+    showSummary({
+      heading: "胜利 · 结算",
+      title: sumTitle,
+      text: c.spec.winText,
+      deltas: summaryDeltas(before, nr),
+      notes: notes
+    }, function () { if (c.spec.shortcut) applyShortcutSkip(2); S.screen = destW; render(); });
+    return;
+  }
+  if (res.type === "fled") {
+    nr.day += 1;
+    if (journey) {
+      /* 押镖半路抽身 = 弃镖：第 4 章起的结算险镖在关口弃镖即闯关失败；前三章与非结算镖只赔货主、跌名声，还能再来 */
+      if (journey.tierId === "risky" && S.gateEscort && gateMode(nr) === "risky") {
+        S.escortJourney = null;
+        S.gateEscort = false;
+        S.run = nr;
+        endRun(nr, "闯关失败", "结算险镖半路弃镖脱身——门槛就是门槛，这一关，没过去。", true);
+        return;
+      }
+      var fineF = Math.min(nr.silver, 60 + Math.floor(rng() * 21));
+      nr.silver -= fineF;
+      nr.fame = Math.max(0, nr.fame - 5);
+      nr.log = ["押镖半路弃镖脱身，镖车丢在了山道上。回镇赔了货主 " + fineF + " 两，名声也跌了——这一趟，人财两伤。"].concat(nr.log).slice(0, 40);
+      S.run = nr;
+      S.combat = null;
+      S.escortJourney = null;
+      var wasGateF = S.gateEscort;
+      S.gateEscort = false;
+      saveSoon();
+      showSummary({
+        heading: "押镖失败",
+        title: sumTitle,
+        text: "你虚晃一剑抽身退走，镖车却留在了山道上。回镇之后，镖局按规矩让你赔货主 " + fineF + " 两，江湖上也传你护镖不力——名声 -5。",
+        deltas: summaryDeltas(before, nr),
+        notes: ["丢镖不计出关趟数。伤只能靠疗伤丹养——客栈睡不好伤。"]
+      }, function () { S.screen = wasGateF ? "route" : "main"; render(); });
+      return;
+    }
+    nr.log = ["你虚晃一剑抽身退走。"].concat(nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    saveSoon();
+    var destF = destScreen();
+    showSummary({
+      heading: "脱身",
+      title: sumTitle,
+      text: "你虚晃一剑，借势抽身退走——打不过，先走为上。这一阵不分胜负，恩怨与交情，都留到下次见面再算。",
+      deltas: summaryDeltas(before, nr),
+      notes: notes
+    }, function () { S.screen = destF; render(); });
+    return;
+  }
+  /* lose */
+  if (journey && c.spec.stakes !== "deadly") {
+    /* 押镖败给山贼：被抢、赔货主、跌名声 */
+    nr.hp = Math.max(1, Math.round(nr.maxHp * 0.2));
+    var lostJ = Math.floor(nr.silver / 2);
+    nr.silver -= lostJ;
+    var fineJ = Math.min(nr.silver, 60 + Math.floor(rng() * 21));
+    nr.silver -= fineJ;
+    nr.fame = Math.max(0, nr.fame - 5);
+    nr.day += 1;
+    nr.log = ["押镖败北：你被打翻在地，劫匪摸走你 " + lostJ + " 两银子，镖车也丢了。回镇之后还赔了货主 " + fineJ + " 两，名声 -5——这一趟，人财两伤。"].concat(nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    S.escortJourney = null;
+    var wasGateJ = S.gateEscort;
+    S.gateEscort = false;
+    saveSoon();
+    showSummary({
+      heading: "押镖失败",
+      title: sumTitle,
+      text: "你被打翻在地，劫匪摸走你 " + lostJ + " 两银子，镖车也丢了。回镇之后还得赔货主 " + fineJ + " 两，江湖上都说你护镖不力——名声 -5。",
+      deltas: summaryDeltas(before, nr),
+      notes: ["丢镖不计出关趟数。伤只能靠疗伤丹养——客栈睡不好伤。"]
+    }, function () { S.screen = wasGateJ ? "route" : "main"; render(); });
+    return;
+  }
+  if ((journey || (c.source === "escort" && S.gateEscort)) && gateMode(nr) !== "risky") {
+    /* v7.1：前三章押镖败北不直接结束本世——按押镖失败结算（重伤、赔货主、跌名声），养好伤还能再送或改走练剑 */
+    nr.hp = Math.max(1, Math.round(nr.maxHp * 0.2));
+    var fineE = Math.min(nr.silver, 60 + Math.floor(rng() * 21));
+    nr.silver -= fineE;
+    nr.fame = Math.max(0, nr.fame - 5);
+    nr.day += 1;
+    nr.log = ["押镖败北：你被「" + c.enemy.name + "」打翻在地，镖车丢了。回镇赔了货主 " + fineE + " 两，名声 -5——前三章不跟你计较性命，养好伤，还能再送一趟，或改走练剑。"].concat(nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    S.escortJourney = null;
+    var wasGateE = S.gateEscort;
+    S.gateEscort = false;
+    saveSoon();
+    showSummary({
+      heading: "押镖失败",
+      title: sumTitle,
+      text: "你被「" + c.enemy.name + "」打翻在地，镖车丢在了山道上。回镇之后赔了货主 " + fineE + " 两，名声 -5。前三章的门槛不取人性命——养好伤，还能再送一趟，或改走练剑达标。",
+      deltas: summaryDeltas(before, nr),
+      notes: ["丢镖不计出关趟数。伤只能靠疗伤丹养——客栈睡不好伤。"]
+    }, function () { S.screen = wasGateE ? "route" : "main"; render(); });
+    return;
+  }
+  if (journey || (c.source === "escort" && S.gateEscort)) {
+    /* 第 4 章起：结算险镖半路败北（生死战）= 闯关失败，本世结束 */
+    S.escortJourney = null;
+    S.gateEscort = false;
+    S.run = nr;
+    endRun(Object.assign({}, nr, { hp: 0 }), "闯关失败", "押镖半路殁于「" + c.enemy.name + "」之手，镖毁人亡——这一关，没过去。", true);
+    return;
+  }
+  if (c.source === "revenge") {
+    /* v7：复仇战败——本世止步华山之前，传承只结算一半 */
+    S.run = nr;
+    endRun(Object.assign({}, nr, { hp: 0 }), "止步华山", "复仇了结恩怨，却殁于「" + c.enemy.name + "」之手——华山就在眼前，这一世，过不去了。", true);
+    return;
+  }
+  if (c.source === "tournament") {
+    nr.hp = Math.max(1, Math.round(nr.maxHp * 0.2));
+    nr.day += 1;
+    nr.log = ["华山论剑，你败在「" + c.enemy.name + "」手下，被抬下去调息了半日——养好伤，还能再战。"].concat(nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    saveSoon();
+    showSummary({
+      heading: "论剑落败",
+      title: sumTitle,
+      text: "华山论剑，你败在「" + c.enemy.name + "」手下，被抬下去调息了半日。天下第一还不是你的——养好伤，还能再战。",
+      deltas: summaryDeltas(before, nr),
+      notes: notes
+    }, function () { S.screen = "main"; render(); });
+    return;
+  }
+  if (c.spec.stakes === "deadly") {
+    S.run = nr;
+    endRun(Object.assign({}, nr, { hp: 0 }), "战死", "殁于「" + c.enemy.name + "」之手。剑断人亡，江湖从此少了一位剑客。");
+    return;
+  }
+  var destL = destScreen();
+  if (c.spec.stakes === "friendly") {
+    nr.hp = Math.max(1, Math.round(nr.maxHp * 0.45));
+    nr.fame += 2;
+    nr.day += 1;
+    nr.log = ["切磋落败，你抱拳认输，对方回了一礼：「承让。」（名声 +2）"].concat(nr.log).slice(0, 40);
+    S.run = nr;
+    S.combat = null;
+    saveSoon();
+    showSummary({
+      heading: "落败 · 结算",
+      title: sumTitle,
+      text: "切磋落败，你抱拳认输，对方回了一礼：「承让。」点到为止，没伤和气——倒是你的名号，又被人多念了两遍。",
+      deltas: summaryDeltas(before, nr),
+      notes: notes
+    }, function () { if (c.spec.shortcut) applyShortcutSkip(1); S.screen = destL; render(); });
+    return;
+  }
+  nr.hp = Math.max(1, Math.round(nr.maxHp * 0.2));
+  var lost = Math.floor(nr.silver / 2);
+  nr.silver -= lost;
+  nr.day += 1;
+  nr.log = ["你被打翻在地，对方摸走你 " + lost + " 两银子扬长而去。养伤要紧。"].concat(nr.log).slice(0, 40);
+  S.run = nr;
+  S.combat = null;
+  saveSoon();
+  showSummary({
+    heading: "落败 · 结算",
+    title: sumTitle,
+    text: "你被打翻在地，对方摸走你 " + lost + " 两银子扬长而去。养伤要紧——记住，伤只能靠疗伤丹养，客栈睡不好。",
+    deltas: summaryDeltas(before, nr),
+    notes: notes
+  }, function () { S.screen = destL; render(); });
+}
+

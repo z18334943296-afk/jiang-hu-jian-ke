@@ -1,0 +1,166 @@
+"use strict";
+/* ================= 状态与本地存档 ================= */
+var SAVE_KEY = "jianghu-jianke-link-save-v1";
+var app = document.getElementById("app");
+
+var S = {
+  meta: defaultMeta(),
+  run: null,
+  chronicle: [],
+  screen: "start",
+  panel: null,
+  currentEvent: null,
+  combat: null,
+  endInfo: null,
+  copied: false,
+  showLegacy: false,
+  showNotes: false,
+  createName: NAME_POOL[Math.floor(rng() * NAME_POOL.length)] || "顾长风",
+  createOrigin: "village",
+  createTalents: [],
+  createTalent: "",
+  createRerolls: 2,
+  pickedChoice: null,
+  eventResult: null,
+  keepScroll: false,
+  lastEventId: "",
+  escortTier: null,
+  escortJourney: null, /* v7：押镖多段路的进行中状态（不入存档） */
+  summary: null,       /* v7：战后结算卡内容 */
+  summaryNext: null,   /* v7：结算卡「继续」后要执行的跳转 */
+  routeChoice: null,
+  routePending: null,
+  gateEscort: false,
+  gateTrain: false,
+  chapterMsg: ""
+};
+function drawTalents() {
+  var pool = TALENTS.map(function (t) { return t.id; });
+  var out = [];
+  while (out.length < 3 && pool.length > 0) {
+    var i = Math.floor(rng() * pool.length);
+    out.push(pool[i]);
+    pool.splice(i, 1);
+  }
+  return out.filter(Boolean);
+}
+S.createTalents = drawTalents();
+var fate = fateForDate(todayStr());
+
+function luckBonus() {
+  var v = fate.luck + (S.meta.upgrades["fuyuan"] || 0) * 0.05;
+  if (S.run) {
+    v += S.run.allies.length * 0.02;
+    if (S.run.originId === "scholar") v += 0.08;
+    if (S.run.talentId === "fuxing") v += 0.08;
+  }
+  return v;
+}
+
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ run: S.run, meta: S.meta, chronicle: S.chronicle, gameVersion: GAME_VERSION, versionRule: VERSION_RULE, versionNotes: VERSION_NOTES }));
+  } catch (e) { /* 存储不可用时静默跳过 */ }
+}
+var saveTimer = null;
+function saveSoon() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 300);
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    var parsed = JSON.parse(raw);
+    if (parsed && parsed.meta) {
+      S.meta = Object.assign(defaultMeta(), parsed.meta);
+      if (Array.isArray(parsed.chronicle)) S.chronicle = parsed.chronicle;
+      if (parsed.run && typeof parsed.run.name === "string") {
+        var r = parsed.run;
+        if (typeof r.karma !== "number") r.karma = 0;
+        if (typeof r.talentId !== "string") r.talentId = "";
+        if (!r.enemies || typeof r.enemies !== "object") r.enemies = {};
+        if (!Array.isArray(r.allies)) r.allies = [];
+        if (!r.bonds || typeof r.bonds !== "object") r.bonds = {};
+        if (!ORIGINS.some(function (x) { return x.id === r.originId; })) r.originId = "village";
+        /* v6 旧存档迁移：补上章节 / 路线字段，从当前日接着走第一章 */
+        if (typeof r.chapter !== "number") r.chapter = 0;
+        if (typeof r.chapterDay0 !== "number") r.chapterDay0 = r.day;
+        if (typeof r.chapterDays !== "number") r.chapterDays = (CHAPTERS[r.chapter] ? CHAPTERS[r.chapter].days : 10) + (S.meta.upgrades["mingshi"] || 0) * 2;
+        if (!r.route || !Array.isArray(r.route.layers)) r.route = genRoute(r.chapter, !!r.sectId);
+        if (typeof r.gatePhase !== "boolean") r.gatePhase = false;
+        if (typeof r.roadDone !== "boolean") r.roadDone = false;
+        if (typeof r.escortsDone !== "number") r.escortsDone = 0; /* v7 旧存档迁移：险镖送达趟数 */
+        if (typeof r.escortsAny !== "number") r.escortsAny = r.escortsDone; /* v7.1 旧存档迁移：任意档送达趟数 */
+        if (typeof r.gateTrainDone !== "boolean") r.gateTrainDone = false;
+        S.run = r;
+      }
+    }
+  } catch (e) { /* 存档损坏则从头开始 */ }
+}
+
+/* ================= 小工具 ================= */
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function barHtml(value, max, color, label, right) {
+  var pct = clamp((value / Math.max(1, max)) * 100, 0, 100);
+  return '<div><div class="bar-row"><span>' + esc(label) + '</span><span style="font-variant-numeric:tabular-nums">' + esc(right) + '</span></div>' +
+    '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + color + '"></div></div></div>';
+}
+function dots(lvl, total) {
+  var s = "";
+  for (var i = 0; i < total; i++) s += i < lvl ? "●" : "○";
+  return s;
+}
+
+/* 针：往返或单向扫动，返回控制器 */
+function makeNeedle(speedPerMs, mode) {
+  var n = { pos: 0, dir: 1, raf: 0, stopped: false };
+  n.reset = function () { n.pos = 0; n.dir = 1; };
+  n.start = function (onFrame) {
+    var last = performance.now();
+    var step = function (now) {
+      if (n.stopped) return;
+      var dt = Math.min(64, now - last);
+      last = now;
+      if (document.hidden) { n.raf = requestAnimationFrame(step); return; }
+      var p = n.pos + n.dir * speedPerMs * dt;
+      if (mode === "pingpong") {
+        if (p >= 100) { p = 100 - (p - 100); n.dir = -1; }
+        else if (p <= 0) { p = -p; n.dir = 1; }
+      } else if (p > 100) p = 100;
+      n.pos = p;
+      onFrame(p, dt);
+      if (!n.stopped) n.raf = requestAnimationFrame(step);
+    };
+    n.raf = requestAnimationFrame(step);
+  };
+  n.stop = function () { n.stopped = true; cancelAnimationFrame(n.raf); };
+  return n;
+}
+var activeAnims = [];
+function trackAnim(a) { activeAnims.push(a); return a; }
+function stopAnims() {
+  activeAnims.forEach(function (a) { try { a.stop(); } catch (e) {} });
+  activeAnims = [];
+}
+
+/* 两段确认按钮：第一次点武装，第二次才执行 */
+function bindConfirm(btn, onConfirm) {
+  var armed = false, timer = null;
+  var orig = btn.textContent;
+  btn.addEventListener("click", function () {
+    if (!armed) {
+      armed = true;
+      btn.textContent = btn.getAttribute("data-confirm") || "再点一次确认";
+      timer = setTimeout(function () { armed = false; btn.textContent = orig; }, 3200);
+      return;
+    }
+    if (timer) clearTimeout(timer);
+    onConfirm();
+  });
+}
+
