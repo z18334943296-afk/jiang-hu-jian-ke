@@ -7,7 +7,9 @@ function renderTrain() {
   var center = 30 + rng() * 40;
   var lastText = S.gateTrain
     ? "过关练剑——本章门槛：" + gateProgressText(run) + "；练剑这一项要验关成绩（原始三剑合计） ≥ " + gateTrainThreshold(run) + "，天命/剑骨加成只算进奖励修为、不算进验关成绩。达不到线，本世就到此为止。出三剑，看能劈开几分水流。"
-    : "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。";
+    : S.freeTrain
+      ? "论剑在即，瀑布之下再磨一磨剑——这是论剑前的临阵磨枪：只加修为，不验关，打得差也不死人。出三剑，看能劈开几分水流。"
+      : "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。";
   var busy = false;
   var staminaCost = run.originId === "village" ? 14 : 20;
 
@@ -92,7 +94,7 @@ function renderTrain() {
         : '<p style="margin:0;text-align:center;font-size:14px;color:var(--accent-ink)">验关成绩 ' + total + '（原始三剑合计），没到过关达标线 ' + th + '——收功即算闯关失败，本世结束，传承只结算一半。</p>';
     }
     actEl.innerHTML = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
-      '<p style="margin:0;text-align:center;font-size:14px">三剑练完，验关成绩 <b>' + total + '</b>（原始三剑合计）· 奖励修为 <b>' + shown + '</b>' + (shown !== total ? "（含天命/剑骨加成）" : "") + '</p>' +
+      '<p style="margin:0;text-align:center;font-size:14px">' + (S.freeTrain ? '三剑练完，剑术修为 <b>+' + shown + '</b>（三剑合计 ' + total + (shown !== total ? '，含天命/剑骨加成' : '') + '）——临阵磨枪，不验关' : '三剑练完，验关成绩 <b>' + total + '</b>（原始三剑合计）· 奖励修为 <b>' + shown + '</b>' + (shown !== total ? "（含天命/剑骨加成）" : "")) + '</p>' +
       gateLine +
       '<button type="button" id="train-done" class="btn-accent" style="min-height:3rem;font-size:16px;font-weight:600" disabled>' + (S.gateTrain ? "收功验剑（耗体力 " + staminaCost + "，过一日）" : "收功（耗体力 " + staminaCost + "，过一日）") + '</button>' +
       '<button type="button" id="train-cancel" class="btn-ghost" style="min-height:2.75rem;font-size:14px" disabled>' + (S.gateTrain ? "先不验，回门槛再想想" : "算了，先回去") + '</button></div>';
@@ -122,12 +124,15 @@ function renderTrain() {
         endRun(S.run, "闯关失败", "练剑未达标——验关成绩 " + total + "（原始三剑合计），没到 " + th2 + " 的线。门槛不会为任何人放宽，这一关，没过去。", true);
         return;
       }
-      applyOutcome({ text: "瀑布之下练剑一日，水落剑起，剑术修为 +" + credited + "。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+      var doneText = S.freeTrain ? "瀑布之下闭关一日，水落剑起，剑术修为 +" + credited + "。论剑之前，磨一剑是一剑。" : "瀑布之下练剑一日，水落剑起，剑术修为 +" + credited + "。";
+      applyOutcome({ text: doneText, swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+      S.freeTrain = false;
       S.screen = "main";
       render();
     });
     document.getElementById("train-cancel").addEventListener("click", function () {
       if (S.gateTrain) { S.gateTrain = false; S.screen = "route"; render(); return; }
+      S.freeTrain = false;
       S.screen = "main";
       render();
     });

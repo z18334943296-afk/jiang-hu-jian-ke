@@ -32,6 +32,7 @@ var S = {
   routePending: null,
   gateEscort: false,
   gateTrain: false,
+  freeTrain: false, /* v8.2：闭关练剑（八章走完后的自由练习），不验关 */
   chapterMsg: ""
 };
 function drawTalents() {

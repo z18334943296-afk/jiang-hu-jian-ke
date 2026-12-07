@@ -342,7 +342,7 @@ function renderMain() {
   h += '<p style="margin:0;font-size:12px;color:var(--dim)">剑意 ' + ladder + (tDef ? ' · 天赋「' + esc(tDef.name) + '」' : '') + '</p>';
   h += '</div></div>';
 
-  /* 行动（v6：主线只剩江湖路；练剑 / 押镖是每章的过关门槛，不再是可无限刷的自由行动） */
+  /* 行动（v6：主线只剩江湖路；练剑 / 押镖是每章的过关门槛，不再是可无限刷的自由行动；v8.2 例外：八章走完后主界面有「闭关练剑」，论剑前的自由练习） */
   h += '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
   var roadLabel = run.roadDone ? "江湖路 · 已走完" : run.gatePhase ? (gateMet(run) ? "江湖路 · 可以出关了" : "江湖路 · 待出关") : "江湖路 · 继续赶路";
   var roadHint = run.roadDone
@@ -355,6 +355,11 @@ function renderMain() {
     roadHint = "第 " + ((run.chapter || 0) + 1) + " 章「" + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + "」· 开局先选路：官道稳、山道险、暗道快——选了不能换";
   }
   h += '<button type="button" id="act-road" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">路</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">' + roadLabel + '</span><span style="display:block;font-size:12px;color:var(--dim)">' + roadHint + '</span></span></button>';
+  /* v8.2：八章走完、论剑之前，主界面加「闭关练剑」——瀑布练剑自由练习，只加修为、不验关、打得差也不死人；修掉“走完八章就练不了、论剑只能靠存货丹药硬扛”的死循环 */
+  if (run.roadDone) {
+    var trainCost = run.originId === "village" ? 14 : 20;
+    h += '<button type="button" id="act-freetrain" class="action-row" style="border-color:var(--gold)"' + (run.stamina >= trainCost ? "" : " disabled") + '><span class="action-tile" style="background:var(--gold)">剑</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">闭关练剑</span><span style="display:block;font-size:12px;color:var(--dim)">论剑之前临阵磨枪——瀑布之下再磨一磨剑，只加修为，不验关（体力 -' + trainCost + '，过 1 日）</span></span></button>';
+  }
   var tourneyOk = !!run.roadDone;
   var enemyCount = Object.keys(run.enemies || {}).length;
   h += '<button type="button" id="act-tourney" class="action-row" style="border-color:var(--gold)"' + (!tourneyOk || run.stamina < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--ink);color:var(--gold-bright)">巅</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">华山论剑</span><span style="display:block;font-size:12px;color:var(--dim)">' + (tourneyOk ? (enemyCount > 0 ? "登华山前先了结全部仇家——还剩 " + enemyCount + " 段恩怨未清，清完才解锁论剑 · 体力 -20" : "连胜三杰，可夺「天下第一」 · 体力 -20") : "走完八章江湖路后开启——路没走完，论剑台不收") + '</span></span></button>';
@@ -392,6 +397,7 @@ function renderMain() {
 
   var t;
   t = document.getElementById("act-road"); if (t) t.addEventListener("click", function () { S.screen = "route"; render(); });
+  t = document.getElementById("act-freetrain"); if (t) t.addEventListener("click", function () { S.chapterMsg = ""; S.gateTrain = false; S.freeTrain = true; S.screen = "train"; render(); });
   t = document.getElementById("act-tourney"); if (t) t.addEventListener("click", startTournament);
   app.querySelectorAll("[data-panel]").forEach(function (b) {
     b.addEventListener("click", function () {
