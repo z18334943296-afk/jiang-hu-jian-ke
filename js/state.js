@@ -33,6 +33,7 @@ var S = {
   gateEscort: false,
   gateTrain: false,
   freeTrain: false, /* v8.2：闭关练剑（八章走完后的自由练习），不验关 */
+  epilogue: null, /* v8.4：天下第一篇进行中状态（入存档，刷新可恢复） */
   chapterMsg: ""
 };
 function drawTalents() {
@@ -58,10 +59,24 @@ function luckBonus() {
   return v;
 }
 
+/* v8.4：存档写失败不再静默丢弃——给一个小提示条（5 秒自动消失），不弹大段技术报错。 */
+function showSaveError() {
+  try {
+    if (!document || document.getElementById("save-error-tip")) return;
+    var d = document.createElement("div");
+    d.id = "save-error-tip";
+    d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#7a1f1f;color:#fff;border-radius:8px;padding:.6rem .9rem;font-size:13px;line-height:1.5;box-shadow:0 2px 12px rgba(0,0,0,.35)";
+    d.textContent = "存档没能保存——浏览器存储不可用，刷新后这一世的进度可能丢失。";
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
+  } catch (e) {}
+}
 function save() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ run: S.run, meta: S.meta, chronicle: S.chronicle, gameVersion: GAME_VERSION, versionRule: VERSION_RULE, versionNotes: VERSION_NOTES }));
-  } catch (e) { /* 存储不可用时静默跳过 */ }
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ run: S.run, meta: S.meta, chronicle: S.chronicle, epilogue: S.epilogue || null, gameVersion: GAME_VERSION, versionRule: VERSION_RULE, versionNotes: VERSION_NOTES }));
+    return true;
+  } catch (e) { showSaveError(); return false; }
 }
 var saveTimer = null;
 function saveSoon() {
@@ -95,6 +110,11 @@ function load() {
         if (typeof r.escortsAny !== "number") r.escortsAny = r.escortsDone; /* v7.1 旧存档迁移：任意档送达趟数 */
         if (typeof r.gateTrainDone !== "boolean") r.gateTrainDone = false;
         S.run = r;
+      }
+      /* v8.4：恢复天下第一篇进度（仅 run 还在且已走完八章时）；非法值丢弃，不崩、不死档 */
+      if (parsed.epilogue && S.run && S.run.roadDone && typeof validateEpilogue === "function") {
+        var ep = validateEpilogue(parsed.epilogue);
+        if (ep) { S.epilogue = ep; S.screen = "epilogue"; }
       }
     }
   } catch (e) { /* 存档损坏则从头开始 */ }

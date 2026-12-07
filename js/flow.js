@@ -43,7 +43,7 @@ function endRun(finalRun, ending, cause, partial) {
   S.currentEvent = null;
   S.panel = null;
   S.screen = "end";
-  saveSoon();
+  save(); /* v8.4：结算当场落盘，不等 300ms 防抖——落幕后立即刷新也不丢结算、不重入 */
   render();
 }
 

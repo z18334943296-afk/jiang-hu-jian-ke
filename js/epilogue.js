@@ -135,6 +135,29 @@ function epilogueBeatText(beat, run) {
   return (typeof beat.text === "function") ? beat.text(run) : beat.text;
 }
 
+/* v8.4：校验读档得到的篇章状态并做安全修复；路径非法整段丢弃，步数越界夹紧，
+   结果非文字清空，选择只保留已知键的字符串值。返回修复后的状态或 null。 */
+var EPILOGUE_PICK_KEYS = ["site", "disciple", "rule", "home", "guest", "call", "way", "duel", "tale"];
+function validateEpilogue(ep) {
+  if (!ep || typeof ep !== "object" || Array.isArray(ep)) return null;
+  var path = null;
+  if (ep.path !== null && ep.path !== undefined) {
+    path = epiloguePathById(ep.path);
+    if (!path) return null;
+  }
+  var beat = (typeof ep.beat === "number" && isFinite(ep.beat)) ? Math.floor(ep.beat) : 0;
+  if (!path) beat = 0;
+  else beat = Math.max(0, Math.min(path.beats.length, beat));
+  var result = (typeof ep.result === "string") ? ep.result : null;
+  var picks = {};
+  if (ep.picks && typeof ep.picks === "object" && !Array.isArray(ep.picks)) {
+    EPILOGUE_PICK_KEYS.forEach(function (k) {
+      if (typeof ep.picks[k] === "string") picks[k] = ep.picks[k];
+    });
+  }
+  return { path: path ? path.id : null, beat: beat, result: result, picks: picks };
+}
+
 /* 论剑第三场胜利后进入本篇：称号当场记下，之后无论选哪条路都保留。 */
 function startEpilogue() {
   var run = S.run;
@@ -142,7 +165,7 @@ function startEpilogue() {
   if (S.meta.titles.indexOf("天下第一") < 0) S.meta.titles.push("天下第一");
   S.epilogue = { path: null, beat: 0, result: null, picks: {} };
   S.run = Object.assign({}, run, { log: ["华山之巅连胜三杰，夺得「天下第一」。接下来，江湖问你：夺魁之后，你要往哪条路走？"].concat(run.log).slice(0, 40) });
-  saveSoon();
+  save(); /* v8.4：夺魁入篇当场落盘，不等 300ms 防抖，称号与篇章入口立即持久化 */
   S.screen = "epilogue";
   render();
 }
@@ -210,6 +233,7 @@ function renderEpilogue() {
   if (!pathNow) return;
   if (ep.beat >= pathNow.beats.length) {
     document.getElementById("epilogue-finish").addEventListener("click", function () {
+      if (!S.epilogue || !S.run) return; /* v8.4：防重复落幕——已结算或已无 run 时不再结算 */
       var ending = pathNow.ending;
       var finalRun = S.run;
       S.epilogue = null;
