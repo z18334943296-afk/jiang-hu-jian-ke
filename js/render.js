@@ -431,9 +431,9 @@ function renderMain() {
   });
   h += '</ul></div>';
   h += '<button type="button" id="btn-tostart" class="btn-plain" style="margin-top:.75rem;min-height:2.5rem;font-size:12px">回主界面</button>';
-  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;line-height:1.7;color:var(--dim)">版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b> · 更新公告在右侧竖签里</p>';
+  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;line-height:1.7;color:var(--dim)">版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b></p>';
   h += '</main>';
-  h += notesDrawerHtml();
+  /* v9.1：更新公告只在开始页（主页面）显示，进了剧情的主界面不再挂右侧竖签，免得遮挡观感 */
   app.innerHTML = h;
 
   var t;
@@ -468,7 +468,7 @@ function renderMain() {
   bindSectPanel(run);
   bindRestPanel(run);
   bindLegacyPanel();
-  bindNotesDrawer();
+  /* v9.1：主界面不再挂更新公告竖签，bindNotesDrawer() 只留开始页用 */
   if (S.eventMinimized && S.currentEvent) { app.insertAdjacentHTML("beforeend", eventPillHtml()); bindEventPill(); } /* v9.0：收起的奇遇在各屏都可重弹 */
 }
 
