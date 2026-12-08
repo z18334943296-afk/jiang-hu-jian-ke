@@ -144,7 +144,7 @@ function renderCombat() {
     '<button type="button" id="cb-chip-attr" class="cb-chip">属性详情</button>' +
     '<button type="button" id="cb-chip-log" class="cb-chip">江湖见闻</button>' +
     '</div></div>' +
-    '<p id="cb-msg" class="slash-in cb-msg">' + esc(st.msg) + '</p>' +
+    '<div id="cb-msg" class="cb-msg" role="log" aria-live="polite"></div>' +
     '<div class="cb-bottom">' +
     '<div class="cb-needle-wrap">' +
     '<div class="cb-prompts">' +
@@ -298,12 +298,22 @@ function renderCombat() {
     }
   }
   function paintAll() { paintBars(); paintZones(); }
+  /* v9.4：战报改追加式日志——每条带回合标记，框内滚动；只有已在底部附近时才自动跟随，
+     用户手动往上翻看旧记录时不抢滚动条；上限 60 条防无限增长。 */
+  var MSG_MAX = 60;
   function setMsg(t) {
     st.msg = t;
-    msgEl.textContent = t;
-    msgEl.classList.remove("slash-in");
-    void msgEl.offsetWidth;
-    msgEl.classList.add("slash-in");
+    var nearBottom = (msgEl.scrollHeight - msgEl.scrollTop - msgEl.clientHeight) <= 48;
+    var line = document.createElement("p");
+    line.className = "cb-msg-line slash-in";
+    var tag = document.createElement("span");
+    tag.className = "cb-msg-round";
+    tag.textContent = "第" + (st.round + 1) + "回合";
+    line.appendChild(tag);
+    line.appendChild(document.createTextNode(t));
+    msgEl.appendChild(line);
+    while (msgEl.children.length > MSG_MAX) msgEl.removeChild(msgEl.firstChild);
+    if (nearBottom) msgEl.scrollTop = msgEl.scrollHeight;
   }
   function flashEnemy() {
     var w = document.getElementById("cb-ehpwrap");
@@ -647,6 +657,7 @@ function renderCombat() {
     }
   });
 
+  setMsg(spec.intro); /* v9.4：开场白是日志第一条 */
   paintAll();
   startNeedle();
 }

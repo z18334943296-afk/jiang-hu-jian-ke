@@ -201,6 +201,11 @@ box-shadow: 0 10px 15px -3px rgba(0,0,0,.3);
 .cb-chips { display:flex; gap:.5rem; margin-top:.5rem; }
 .cb-chip { flex:1; min-height:2rem; font-size:13px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface-2); color:var(--text); }
 .cb-msg { flex:1 1 auto; min-height:3rem; margin:.75rem 0 0; overflow-y:auto; font-size:15px; line-height:1.7; }
+/* v9.4：战报日志行——最新一条全色，旧记录略淡；回合标记金色小章 */
+.cb-msg-line { margin:0 0 .4rem; }
+.cb-msg-line:last-child { margin-bottom:0; }
+.cb-msg-line:not(:last-child) { opacity:.72; }
+.cb-msg-round { display:inline-block; margin-right:.4rem; padding:0 .35rem; border:1px solid color-mix(in srgb, var(--gold) 60%, transparent); border-radius:4px; font-size:11px; line-height:1.5; color:var(--gold); vertical-align:1px; white-space:nowrap; }
 .cb-bottom { flex-shrink:0; }
 .cb-needle-wrap { position:relative; margin-top:.5rem; }
 .cb-prompts { position:absolute; left:0; right:0; bottom:calc(100% + 4px); z-index:5; pointer-events:none; }
