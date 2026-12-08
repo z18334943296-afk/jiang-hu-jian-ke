@@ -41,5 +41,5 @@
 ## 发版记录
 
 - 二进制先行：`assets/audio/guzheng-morning.mp3` 经 GitHub 网页上传（push-files 只收文本，推不上去），commit `893580a3e5d135ad472eda58af4db2db7387684e`，远端大小与本地 3,476,352 字节一致后，再推文本文件。
-- 文本推送：`js/audio.js`、`js/render.js`、`js/data.js`、`PLAYTEST-v8.8.md`（commit 待填）。
-- Pages 验证：`GAME_VERSION = "v8.8"`，`assets/audio/guzheng-morning.mp3` 返回 200 且大小一致，`index.html`/`js` 与本地字节一致（待填）。
+- 文本推送：`js/audio.js`、`js/render.js`、`js/data.js`、`PLAYTEST-v8.8.md`（commit `43f09dbdd1b764ce74b5c9c9331b991a0f766952`）。
+- Pages 验证通过：`GAME_VERSION = "v8.8"`，`assets/audio/guzheng-morning.mp3` 返回 200 且大小 3,476,352 字节，`js/data.js`/`js/audio.js`/`js/render.js` 与本地 md5 字节一致，`PLAYTEST-v8.8.md` 返回 200。
