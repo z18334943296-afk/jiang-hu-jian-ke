@@ -178,34 +178,35 @@ function bindAudioSettings(prefix) {
 
 function renderStart() {
   var run = S.run, meta = S.meta;
-  var h = '<main style="margin:0 auto;width:100%;max-width:36rem;padding-bottom:2.5rem">';
-  h += '<div style="position:relative">' +
-    '<img src="./assets/images/start-hero.webp" alt="水墨画：一位剑客立于竹林山巅，远望群山" onerror="this.style.display=\'none\'" style="height:18rem;width:100%;object-fit:cover;object-position:50% 72%;display:block" />' +
-    '<div style="position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 55%, transparent 100%);padding:4rem 1rem .5rem">' +
-    '<h1 class="font-cal" style="margin:0;font-size:48px;letter-spacing:.05em">江湖剑客</h1>' +
-    '<p style="margin:.5rem 0 0"><span style="display:inline-block;border-radius:3px;background:var(--accent);color:#fff;padding:2px 10px;font-size:14px;font-weight:700;letter-spacing:.08em">' + GAME_VERSION + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--dim)">当前版本</span></p>' +
-    '<p style="margin:.25rem 0 0;font-size:14px;color:var(--dim)">仗剑走天涯，一局一江湖。死了不怕——传承还在，下一世再来。</p></div></div>';
-  h += '<div style="padding:.75rem 1rem 0;display:flex;flex-direction:column;gap:.75rem">';
-  h += '<div style="display:flex;align-items:center;gap:.5rem;border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface);padding:.5rem .75rem">' +
-    '<span style="flex-shrink:0;border-radius:3px;background:var(--accent);padding:2px 6px" class="font-cal"><span style="font-size:14px;color:#fff">天命</span></span>' +
-    '<p style="margin:0;font-size:14px"><b>今日天命 · ' + esc(fate.name) + '</b><span style="color:var(--dim)">——' + esc(fate.desc) + '</span></p></div>';
+  /* v9.2：开始页重排版——主横幅更舒展、标题加印章、版本徽章收进右上角；功能与 id 一律不变 */
+  var h = '<main class="st-shell">';
+  h += '<div class="st-hero">' +
+    '<img class="st-hero-img" src="./assets/images/start-hero.webp" alt="水墨画：一位剑客立于竹林山巅，远望群山" onerror="this.style.display=\'none\'" />' +
+    '<p class="st-ver">' + GAME_VERSION + '</p>' +
+    '<div class="st-hero-fade">' +
+    '<div class="st-title-row"><h1 class="font-cal st-title">江湖剑客</h1><span class="st-seal" aria-hidden="true">剑</span></div>' +
+    '<p class="st-tagline">仗剑走天涯，一局一江湖。死了不怕——传承还在，下一世再来。</p></div></div>';
+  h += '<div class="st-body">';
+  h += '<p class="st-fate"><span class="st-fate-chip font-cal">天命</span><b>今日天命 · ' + esc(fate.name) + '</b><span style="color:var(--dim)">——' + esc(fate.desc) + '</span></p>';
   if (meta.titles.indexOf("天下第一") >= 0) {
-    h += '<p class="font-cal" style="margin:0;text-align:center;font-size:20px;color:var(--gold)">✦ 曾登顶华山 · 天下第一 ✦</p>';
+    h += '<p class="font-cal st-first">✦ 曾登顶华山 · 天下第一 ✦</p>';
   }
   if (run) {
-    h += '<button type="button" id="btn-continue" class="btn-accent font-cal" style="min-height:3.5rem;font-size:24px;letter-spacing:.2em">继续闯荡 · ' + esc(run.name) + '</button>';
-    h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--dim)">「' + esc(rankTitle(run.fame)) + '」· 第 ' + run.day + ' 日 · 名声 ' + run.fame + '</p>';
-    h += '<button type="button" id="btn-restart" data-confirm="再点一次确认：当前这一世将结束" class="btn-ghost" style="min-height:2.75rem;font-size:14px">另起一世（覆盖当前存档）</button>';
+    h += '<button type="button" id="btn-continue" class="btn-accent font-cal" style="min-height:3.75rem;font-size:24px;letter-spacing:.2em">继续闯荡 · ' + esc(run.name) + '</button>';
+    h += '<p class="st-runline">「' + esc(rankTitle(run.fame)) + '」· 第 ' + run.day + ' 日 · 名声 ' + run.fame + '</p>';
+    h += '<button type="button" id="btn-restart" data-confirm="再点一次确认：当前这一世将结束" class="btn-plain st-restart">另起一世（覆盖当前存档）</button>';
   } else {
-    h += '<button type="button" id="btn-start" class="btn-accent font-cal" style="min-height:3.5rem;font-size:24px;letter-spacing:.4em;text-indent:.4em">踏 入 江 湖</button>';
+    h += '<button type="button" id="btn-start" class="btn-accent font-cal" style="min-height:3.75rem;font-size:24px;letter-spacing:.4em;text-indent:.4em">踏 入 江 湖</button>';
   }
-  h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--dim)">进度保存在这台设备的浏览器里，同一台设备下次打开能接着玩；换设备或清缓存会丢失。</p>';
-  /* v7.1：版本卡已撤下——开始页只留版本徽章，更新公告在右侧竖签抽屉里 */
+  h += '<p class="st-note">进度保存在这台设备的浏览器里，同一台设备下次打开能接着玩；换设备或清缓存会丢失。</p>';
+  /* v9.2：传承与设置收进同一组，细线分隔；v7.1 的版本卡早已撤下，开始页只留版本徽章 */
+  h += '<div class="st-group"><p class="font-cal st-group-label">传 承 · 设 置</p>';
   h += '<button type="button" id="btn-legacy" class="btn-ghost" style="min-height:2.75rem;font-size:14px">传承阁（传承点 ' + meta.legacy + '）</button>';
   h += audioSettingsRowHtml("start"); /* v8.7：音效设置入口（开始屏） */
   if (S.showLegacy) h += legacyPanelHtml();
+  h += '</div>';
   /* 历代剑客 */
-  h += '<div class="card"><h3 class="font-cal" style="margin:0;font-size:24px">历代剑客</h3>';
+  h += '<div class="st-group"><div class="card st-chronicle"><h3 class="font-cal" style="margin:0;font-size:24px">历代剑客</h3>';
   if (S.chronicle.length > 0) {
     h += '<ul style="margin:.5rem 0 0;padding:0;list-style:none">';
     S.chronicle.forEach(function (e) {
@@ -217,10 +218,10 @@ function renderStart() {
   } else {
     h += '<p style="margin:.5rem 0 0;font-size:14px;color:var(--dim)">江湖谱上还是空白——你的第一世，还没开始。</p>';
   }
-  h += '</div>';
-  h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" style="min-height:2.5rem;width:100%;border:none;background:none;font-size:12px;color:var(--dim)">抹除全部存档</button>';
-  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:11px;line-height:1.6;color:var(--dim)">背景音乐：Guzheng Morning · Antti Luode（CC BY 3.0，via Wikimedia Commons）</p>'; /* v8.8：BGM 授权小字（开始屏底部） */
-  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:11px;line-height:1.6;color:var(--dim)">部分美术由 AI 生成</p>'; /* v8.9：美工授权小字 */
+  h += '</div></div>';
+  h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" class="btn-plain st-wipe">抹除全部存档</button>';
+  h += '<p class="st-credits">背景音乐：Guzheng Morning · Antti Luode（CC BY 3.0，via Wikimedia Commons）</p>'; /* v8.8：BGM 授权小字（开始屏底部） */
+  h += '<p class="st-credits">部分美术由 AI 生成</p>'; /* v8.9：美工授权小字 */
   h += '</div></main>';
   h += notesDrawerHtml();
   app.innerHTML = h;
