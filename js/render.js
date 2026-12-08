@@ -405,6 +405,8 @@ function renderMain() {
     roadHint = "第 " + ((run.chapter || 0) + 1) + " 章「" + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + "」· 开局先选路：官道稳、山道险、暗道快——选了不能换";
   }
   h += '<button type="button" id="act-road" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">路</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">' + roadLabel + '</span><span style="display:block;font-size:12px;color:var(--dim)">' + roadHint + '</span></span></button>';
+  /* v9.5：云游江湖——doWander 原来是死代码（主界面没按钮），门派招揽文案说的「云游时来招揽」根本走不到；现把按钮接回来 */
+  h += '<button type="button" id="act-wander" class="action-row"' + (run.stamina >= 10 ? "" : " disabled") + '><span class="action-tile" style="background:var(--gold)">游</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">云游江湖</span><span style="display:block;font-size:12px;color:var(--dim)">出去走走撞撞机缘——可能遇见奇遇、老人授艺，甚至门派招揽（体力 -10，不耗日子）</span></span></button>';
   /* v8.2：八章走完、论剑之前，主界面加「闭关练剑」——瀑布练剑自由练习，只加修为、不验关、打得差也不死人；修掉“走完八章就练不了、论剑只能靠存货丹药硬扛”的死循环 */
   if (run.roadDone) {
     var trainCost = run.originId === "village" ? 14 : 20;
@@ -449,6 +451,7 @@ function renderMain() {
 
   var t;
   t = document.getElementById("act-road"); if (t) t.addEventListener("click", function () { S.screen = "route"; render(); });
+  t = document.getElementById("act-wander"); if (t) t.addEventListener("click", doWander);
   t = document.getElementById("act-freetrain"); if (t) t.addEventListener("click", function () { S.chapterMsg = ""; S.gateTrain = false; S.freeTrain = true; S.screen = "train"; render(); });
   t = document.getElementById("act-tourney"); if (t) t.addEventListener("click", startTournament);
   app.querySelectorAll("[data-panel]").forEach(function (b) {
@@ -500,7 +503,7 @@ function swordPanelHtml(run) {
       if (!equipped) h += '<button type="button" data-equip="' + tech.id + '" class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto">改修此剑</button>';
       h += '<button type="button" data-upprog="' + tech.id + '"' + (lvl >= 5 || run.swordProg < 40 ? " disabled" : "") + ' class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto' + (lvl >= 5 || run.swordProg < 40 ? ";opacity:.4" : "") + '">' + (lvl >= 5 ? "已至 5 层圆满" : "苦修精进（修为 40 · 一日）") + '</button>';
       h += '</div>';
-    } else if (tech.id === "wanjian" && run.intent >= 4) {
+    } else if (tech.id === "wanjian" && run.intent >= 3) {
       h += '<button type="button" id="btn-wanjian" class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px">剑意已至，参悟《万剑归宗》（一日）</button>';
     } else {
       h += '<p style="margin:.25rem 0 0;font-size:12px;color:var(--dim)">尚未习得 · 出处：' + tech.source + '</p>';
@@ -530,7 +533,7 @@ function bindSwordPanel(run) {
   });
   var bw = document.getElementById("btn-wanjian");
   if (bw) bw.addEventListener("click", function () {
-    if (S.run.intent < 4 || S.run.techLevels["wanjian"]) return;
+    if (S.run.intent < 3 || S.run.techLevels["wanjian"]) return;
     var tl = Object.assign({}, S.run.techLevels); tl["wanjian"] = 1;
     S.run = Object.assign({}, S.run, { day: S.run.day + 1, techLevels: tl, equippedTech: "wanjian", log: ["剑意通明之夜，你望着满天星斗忽然大笑——万剑归宗，成了。已改修《万剑归宗》。"].concat(S.run.log).slice(0, 40) });
     saveSoon(); render();
@@ -557,14 +560,14 @@ function sectPanelHtml(run) {
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     TECHNIQUES.filter(function (t2) { return t2.sectId === run.sectId; }).forEach(function (t2) {
       var lvl = run.techLevels[t2.id];
-      var learnCost = t2.tier >= 3 ? 120 : 30;
+      var learnCost = t2.id === "dugu" ? 80 : 30; /* v9.5：独孤九剑参修从贡献 120 → 80 */
       h += '<div style="border:1px solid var(--border);border-radius:6px;background:var(--surface-2);padding:.75rem">' +
         '<p style="margin:0;font-size:14px;font-weight:600">《' + t2.name + '》' + (lvl ? '<span style="margin-left:.25rem;font-size:12px;font-weight:400;color:var(--gold)">' + lvl + ' 层</span>' : '') + '</p>' +
         '<p style="margin:0;font-size:12px;color:var(--dim)">' + t2.desc + '</p>';
       if (!lvl) {
-        var dis = run.sectContrib < learnCost || (t2.id === "dugu" && run.sword < 20);
+        var dis = run.sectContrib < learnCost || (t2.id === "dugu" && run.sword < 16); /* v9.5：独孤九剑参修从剑术 20 → 16 */
         h += '<button type="button" data-learnsect="' + t2.id + '"' + (dis ? " disabled" : "") + ' class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px' + (dis ? ";opacity:.4" : "") + '">' +
-          (t2.id === "dugu" && run.sword < 20 ? "参修需剑术 20（现 " + run.sword + "）" : "参修（贡献 " + learnCost + "）") + '</button>';
+          (t2.id === "dugu" && run.sword < 16 ? "参修需剑术 16（现 " + run.sword + "）" : "参修（贡献 " + learnCost + "）") + '</button>';
       } else {
         var dis2 = lvl >= 5 || run.sectContrib < 20 * lvl;
         h += '<button type="button" data-upsect="' + t2.id + '"' + (dis2 ? " disabled" : "") + ' class="btn-ghost" style="margin-top:.5rem;min-height:2.5rem;font-size:14px' + (dis2 ? ";opacity:.4" : "") + '">' +
@@ -585,9 +588,9 @@ function bindSectPanel(run) {
     b.addEventListener("click", function () {
       var id = b.getAttribute("data-learnsect");
       var t = technique(id);
-      var cost = t.tier >= 3 ? 120 : 30;
+      var cost = t.id === "dugu" ? 80 : 30; /* v9.5：独孤九剑参修从贡献 120 → 80 */
       if (S.run.sectContrib < cost || S.run.techLevels[id]) return;
-      if (id === "dugu" && S.run.sword < 20) return;
+      if (id === "dugu" && S.run.sword < 16) return; /* v9.5：独孤九剑参修从剑术 20 → 16 */
       var tl = Object.assign({}, S.run.techLevels); tl[id] = 1;
       S.run = Object.assign({}, S.run, { sectContrib: S.run.sectContrib - cost, techLevels: tl, equippedTech: id, log: ["藏经阁中，你获准参修《" + t.name + "》，并改修此剑。"].concat(S.run.log).slice(0, 40) });
       saveSoon(); render();
@@ -676,14 +679,35 @@ function bindRestPanel(run) {
 }
 
 /* ================= 行动 ================= */
+/* ================= v9.5：奇遇加权抽取 =================
+   根因：奇遇原来是 22 个事件均匀抽，招揽（名声≥60 才入池）每抽只有约 1/20，
+   而押镖赶路型玩家一局才抽 1–2 次事件，八章撞不见招揽是常态。
+   改法：符合条件时招揽事件权重 ×5、授艺事件（未学时）权重 ×3，其余仍为 1；
+   仍保留随机性，不改任何事件的触发条件与奖励数值。 */
+function eventWeight(ev, run) {
+  if (ev.id === "sect_invite") return 5;
+  if (ev.id === "blood_invite") return 3;
+  if (ev.id === "oldman" && !run.techLevels["qingyuan"]) return 3;
+  if (ev.id === "manual" && !run.techLevels["luoying"]) return 3;
+  if (ev.id === "jianzhong" && !run.techLevels["dugu"]) return 3;
+  return 1;
+}
+function drawEventFor(run, lastId) {
+  var avail = EVENTS.filter(function (e) { return !e.when || e.when(run); });
+  if (!avail.length) return null;
+  var pool = (lastId && avail.length > 1) ? avail.filter(function (e) { return e.id !== lastId; }) : avail;
+  var total = 0, i;
+  for (i = 0; i < pool.length; i++) total += eventWeight(pool[i], run);
+  var x = rng() * total, ev = pool[pool.length - 1];
+  for (i = 0; i < pool.length; i++) { x -= eventWeight(pool[i], run); if (x <= 0) { ev = pool[i]; break; } }
+  return ev;
+}
 function doWander() {
   var run = S.run;
   if (!run || run.stamina < 10) return;
-  var avail = EVENTS.filter(function (e) { return !e.when || e.when(run); });
-  var ev = avail[Math.floor(rng() * avail.length)];
-  if (ev && ev.id === S.lastEventId && avail.length > 1) {
-    ev = pick(avail.filter(function (e) { return e.id !== S.lastEventId; }), rng);
-  }
+  S.run = Object.assign({}, run, { stamina: run.stamina - 10 });
+  saveSoon();
+  var ev = drawEventFor(S.run, S.lastEventId);
   if (!ev) return;
   S.lastEventId = ev.id;
   S.currentEvent = ev;
@@ -1068,10 +1092,8 @@ function onRouteNode(nodeId) {
   if (!node) return;
   S.chapterMsg = "";
   if (node.type === "event") {
-    var availEv = EVENTS.filter(function (e) { return !e.when || e.when(run); });
-    var ev = availEv[Math.floor(rng() * availEv.length)];
+    var ev = drawEventFor(run, S.lastEventId);
     if (!ev) { S.routeChoice = { nodeId: nodeId, type: "train" }; render(); return; }
-    if (ev.id === S.lastEventId && availEv.length > 1) ev = pick(availEv.filter(function (e) { return e.id !== S.lastEventId; }), rng);
     S.lastEventId = ev.id;
     S.currentEvent = ev;
     S.pickedChoice = null;
@@ -1414,6 +1436,10 @@ function renderEvent() {
         /* 这场奇遇是路线上的一步：回路线图，步数照算 */
         consumeRouteStep(S.routePending);
         S.routePending = null;
+        S.screen = "route";
+      } else if (S.eventReturn === "route") {
+        /* v9.5：押镖送达后触发的招揽，关口流程在路线图上——看完回路线图 */
+        S.eventReturn = null;
         S.screen = "route";
       } else {
         S.screen = "main";

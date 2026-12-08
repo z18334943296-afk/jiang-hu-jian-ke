@@ -138,6 +138,22 @@ function deliverJourney() {
       ? "这一趟计入本章出关门槛——" + gateProgressText(nr) + "。" + (gateClear ? "门槛已全部达成，点「继续」回关口，「出关」按钮已经点亮。" : gateMode(nr) === "and" ? "还差练剑达标一项。" : "")
       : "这是" + j.tierName + "：只结镖银，不计出关趟数——" + gateProgressText(nr) + "。"]
   }, function () {
+    /* v9.5：押镖送达后，名声够了且无门派时，35% 有门派执事在镖局门口等你——
+       押镖路上也该有门派来找，而不是八章押下来一次都不见。仍保留随机性，不必中。 */
+    var nr2 = S.run;
+    if (nr2 && !nr2.sectId && nr2.fame >= 60 && nr2.karma > -20) {
+      var inv = EVENTS.find(function (e) { return e.id === "sect_invite"; });
+      if (inv && rng() < 0.35) {
+        S.lastEventId = "sect_invite";
+        S.currentEvent = inv;
+        S.pickedChoice = null;
+        S.eventResult = null;
+        S.eventReturn = wasGate ? "route" : "main";
+        S.screen = "event";
+        render();
+        return;
+      }
+    }
     if (gateClear) S.chapterMsg = "押镖送达——本章门槛已全部达成，「出关」按钮点亮了，点它进下一章。";
     S.screen = wasGate ? "route" : "main";
     render();

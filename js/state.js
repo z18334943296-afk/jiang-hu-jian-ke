@@ -33,6 +33,7 @@ var S = {
   summaryNext: null,   /* v7：结算卡「继续」后要执行的跳转 */
   routeChoice: null,
   routePending: null,
+  eventReturn: null, /* v9.5：押镖送达后触发的招揽事件，看完回哪（"route" | "main"） */
   routeFeedback: null, /* v9.0：路线节点选择后的即时反馈（真实变化 chips 文本），显示在路线屏 */
   journeyFeedback: null, /* v9.0：押镖抉择后的即时反馈（真实变化），显示在镖路屏 */
   eventMinimized: false, /* v9.0：事件弹窗是否已收起（收起后页面右下角 pill 重弹） */
