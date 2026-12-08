@@ -3,7 +3,7 @@
 - 版本：v8.9（data.js GAME_VERSION）
 - 日期：2026-12-08
 - 测试方式：Playwright 实机（Chromium，本地 http.server 8931，`?debug=1`），脚本 `~/workspace/jianghu-video/verify_v89.py`，截图与日志在 `~/workspace/jianghu-video/verify-v89/`（19 张截图 + `verify-v89.log`）
-- 发版记录 commit 号：待填（推完再填）
+- 发版记录 commit 号：`65f4a6f0d94d795a3a201e2858fc3aa7170368b9`（文本提交；图片先行 commit `96d3ea14079ed6516ab9fcefac5259bbd9428247`）；Pages 验证：GAME_VERSION = "v8.9"，PLAYTEST-v8.9.md 200，6 张新图各 200 且大小与本地一致，js/data.js、js/audio.js、js/render.js、js/versus.js 与本地 md5 字节一致。
 - 结果：**43 项检查全部通过，零页面报错，零 HTTP ≥400，零失败请求**（ERR_ABORTED 的媒体分段中止除外，见“说明”）
 
 ## 改了什么（只改游戏代码与图片引用）
