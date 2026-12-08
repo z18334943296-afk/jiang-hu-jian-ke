@@ -225,3 +225,31 @@ box-shadow: 0 10px 15px -3px rgba(0,0,0,.3);
   .cb-chips { margin-top:.375rem; }
 }
 @media (prefers-reduced-motion: reduce) { .cb-drawer { animation:none; } }
+
+/* ============ v8.9：对阵闪屏 + 战斗擂台底 ============ */
+/* 战斗擂台底（仅有立绘的 Boss 战）：背景图 + 卡片/战报米色衬底，治崖壁糊字 */
+.cb-shell.has-bg { background: url(../assets/images/combat-bg-huashan.webp) center/cover no-repeat; }
+.cb-shell.has-bg .cb-card { background: rgba(244,237,218,.68); }
+.cb-shell.has-bg .cb-msg { background: rgba(244,237,218,.92); border-radius: var(--radius); padding: .25rem .5rem; }
+@media (prefers-color-scheme: dark) {
+  .cb-shell.has-bg .cb-card { background: rgba(29,26,20,.68); }
+  .cb-shell.has-bg .cb-msg { background: rgba(29,26,20,.92); }
+}
+/* 对阵闪屏：擂台背景全屏铺底，立绘 + 敌名 + 引文各带米色衬底保可读 */
+.vs-shell { min-height: 100vh; min-height: 100dvh; background: url(../assets/images/combat-bg-huashan.webp) center/cover no-repeat; padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)); }
+.vs-inner { width: 100%; max-width: 36rem; min-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.vs-context { margin: .5rem 0 0; font-size: 13px; letter-spacing: .2em; color: var(--gold); background: rgba(244,237,218,.85); border-radius: 999px; padding: .25rem .9rem; }
+.vs-portrait { max-height: 46vh; max-width: 80%; object-fit: contain; margin-top: .75rem; }
+.vs-name { margin: .75rem 0 0; font-size: 34px; line-height: 1.2; background: rgba(244,237,218,.85); border-radius: var(--radius); padding: .25rem 1rem; }
+.vs-quote { margin: .75rem 0 0; max-width: 32rem; font-size: 15px; line-height: 1.8; text-align: left; background: rgba(244,237,218,.92); border-radius: var(--radius); padding: .75rem 1rem; }
+.vs-fight { margin-top: auto; padding-top: .75rem; width: 100%; max-width: 32rem; min-height: 3.5rem; font-size: 20px; letter-spacing: .3em; text-indent: .3em; }
+@media (prefers-color-scheme: dark) {
+  .vs-context { background: rgba(29,26,20,.85); }
+  .vs-name { background: rgba(29,26,20,.85); }
+  .vs-quote { background: rgba(29,26,20,.92); }
+}
+/* v8.9：章节题图上的版本徽章——图上金字对比不足，加米色衬底 */
+.ch-banner-ver { position: absolute; top: .5rem; right: .5rem; font-size: 12px; color: var(--gold); background: rgba(244,237,218,.85); border-radius: 999px; padding: 1px .5rem; }
+@media (prefers-color-scheme: dark) {
+  .ch-banner-ver { background: rgba(29,26,20,.85); }
+}

@@ -11,6 +11,7 @@ var S = {
   panel: null,
   currentEvent: null,
   combat: null,
+  versus: null, /* v8.9：对阵闪屏进行中状态（不入存档，与 S.combat 同理） */
   endInfo: null,
   copied: false,
   showLegacy: false,

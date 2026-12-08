@@ -29,7 +29,9 @@ function renderCombat() {
   var counterCls = counter.good === true ? "background:rgba(91,140,90,.15);color:#3f6b3e" : counter.good === false ? "background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent-ink)" : "background:rgba(0,0,0,.05);color:var(--dim)";
   var counterWord = counter.good === true ? "克制" : counter.good === false ? "被克" : "相持";
   /* v8.5：战斗屏三段式布局——顶部钉死状态区，中部弹性战报，底部钉死操作区；提示改浮层，属性与见闻进抽屉 */
-  var h = '<section class="wrap cb-shell"><div class="card cb-card">' +
+  /* v8.9：有立绘的 Boss 战叠华山擂台底（卡片与战报加米色衬底保可读）；普通战斗保持干净壳 */
+  var versusPortrait = (typeof versusPortraitFor === "function") ? versusPortraitFor(spec, ctx.source, { tourneyIdx: ctx.tourneyIdx }) : null;
+  var h = '<section class="wrap cb-shell' + (versusPortrait ? " has-bg" : "") + '"><div class="card cb-card">' +
     '<div class="cb-top">' +
     '<div class="cb-name-row">' +
     '<h2 class="font-cal cb-enemy-name">' + esc(enemy.name) + '</h2>' +

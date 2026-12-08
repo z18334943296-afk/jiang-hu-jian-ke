@@ -17,6 +17,7 @@ function render() {
   if (S.screen === "train") return renderTrain();
   if (S.screen === "escort") return renderEscort();
   if (S.screen === "combat") return renderCombat();
+  if (S.screen === "versus") return renderVersus(); /* v8.9：对阵闪屏 */
   if (S.screen === "event") return renderEvent();
   if (S.screen === "summary") return renderSummary();
   if (S.screen === "revenge") return renderRevenge();
@@ -219,6 +220,7 @@ function renderStart() {
   h += '</div>';
   h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" style="min-height:2.5rem;width:100%;border:none;background:none;font-size:12px;color:var(--dim)">抹除全部存档</button>';
   h += '<p style="margin:.25rem 0 0;text-align:center;font-size:11px;line-height:1.6;color:var(--dim)">背景音乐：Guzheng Morning · Antti Luode（CC BY 3.0，via Wikimedia Commons）</p>'; /* v8.8：BGM 授权小字（开始屏底部） */
+  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:11px;line-height:1.6;color:var(--dim)">部分美术由 AI 生成</p>'; /* v8.9：美工授权小字 */
   h += '</div></main>';
   h += notesDrawerHtml();
   app.innerHTML = h;
@@ -1051,10 +1053,18 @@ function renderRoute() {
   var daysLeft = chapterDaysLeft(run);
   var h = '<main class="wrap" style="padding-top:1rem">';
   h += chapterTabsHtml(run);
+  var routePicking = !run.road && !run.route; /* v8.9：每章开局选路前，顶部卡片用章节题图横幅代替 h2 标题行 */
   h += '<div class="card" style="margin-top:.75rem">' +
-    '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
-    '<h2 class="font-cal" style="margin:0;font-size:26px">第 ' + ((run.chapter || 0) + 1) + ' 章 · ' + esc(ch.name) + '</h2>' +
-    '<span style="flex-shrink:0;font-size:12px;color:var(--gold)">版本 ' + GAME_VERSION + '</span></div>' +
+    (routePicking
+      ? '<div style="position:relative;height:9rem;border-radius:var(--radius);overflow:hidden">' +
+        '<img src="./assets/images/chapter-title.webp" alt="水墨山水章节题图" onerror="this.style.display=\'none\'" style="width:100%;height:100%;object-fit:cover;display:block" />' +
+        '<div style="position:absolute;left:0;top:0;bottom:0;width:46%;display:flex;flex-direction:column;justify-content:center;padding-left:.75rem">' +
+        '<span style="font-size:12px;color:var(--dim)">第 ' + ((run.chapter || 0) + 1) + ' 章</span>' +
+        '<span class="font-cal" style="font-size:26px;line-height:1.2">' + esc(ch.name) + '</span></div>' +
+        '<span class="ch-banner-ver">版本 ' + GAME_VERSION + '</span></div>'
+      : '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
+        '<h2 class="font-cal" style="margin:0;font-size:26px">第 ' + ((run.chapter || 0) + 1) + ' 章 · ' + esc(ch.name) + '</h2>' +
+        '<span style="flex-shrink:0;font-size:12px;color:var(--gold)">版本 ' + GAME_VERSION + '</span></div>') +
     '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">' + esc(ch.intro) + '</p>' +
     '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
     barHtml(run.hp, run.maxHp, "var(--accent)", "气血", run.hp + " / " + run.maxHp) +

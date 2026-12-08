@@ -136,7 +136,20 @@ function applyOutcome(o, advanceDay, baseStamina) {
 
 function startCombat(spec, source, extra) {
   extra = extra || {};
-  SFX.combatStart(); /* v8.7：开战音效 */
+  /* v8.9：有立绘的 Boss 战先出对阵闪屏（静默），点「出剑迎战」才进战斗；无立绘直接开打 */
+  var portrait = (typeof versusPortraitFor === "function") ? versusPortraitFor(spec, source, extra) : null;
+  if (portrait) {
+    S.versus = { spec: spec, source: source, extra: extra, portrait: portrait };
+    S.screen = "versus";
+    render();
+    return;
+  }
+  startCombatNow(spec, source, extra);
+}
+
+function startCombatNow(spec, source, extra) {
+  extra = extra || {};
+  SFX.combatStart(); /* v8.7：开战音效（点按进战斗时响，闪屏本身静默） */
   var enemy = makeEnemy(spec.kind, spec.tier, rng, extra.tourneyIdx, spec.enemyName);
   if (spec.enemyStyle) enemy.style = spec.enemyStyle;
   enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
