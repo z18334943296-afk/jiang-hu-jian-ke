@@ -263,6 +263,7 @@ function renderCombat() {
     st.ended = true;
     stopNeedle();
     hideFeedback();
+    if (type === "win") SFX.win(); else if (type === "lose") SFX.lose(); else if (type === "fled") SFX.fled(); /* v8.7：战斗收尾音效 */
     setMsg(text);
     var hp = Math.max(0, st.pHp), pl = st.pills, cr = st.crits;
     setTimeout(function () { handleCombatEnd({ type: type, hp: hp, pills: pl, crits: cr }); }, 800);
@@ -333,6 +334,7 @@ function renderCombat() {
     var newGuard = st.guard - guardDmg;
     paintAll();
     showFeedback(kind, label, "enemy", dmg);
+    if (kind === "crit") SFX.crit(); else if (kind === "hit") SFX.hit(); else SFX.miss(); /* v8.7：出剑音效按命中质量 */
     setTimeout(function () {
       st.busy = false;
       hideFeedback();
@@ -343,6 +345,7 @@ function renderCombat() {
         st.exposed = true;
         paintAll();
         showFeedback("guardbreak", "破防！", "enemy", null);
+        SFX.guardBreak(); /* v8.7：破防音效 */
         setMsg(fullLabel + "（-" + dmg + "）——" + enemy.name + "的架势被打崩了！破防之机：下一剑必中破绽，他也无力还手。");
         st.round += 1;
         st.critCenter = 28 + rng() * 44;
@@ -378,6 +381,7 @@ function renderCombat() {
         if (isRush) st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.2));
         paintAll();
         showFeedback("perfect", isRush ? "格挡核心·借力打力！" : "格挡核心！", "enemy", cdmg);
+        SFX.blockCore(); /* v8.7：格挡核心音效 */
         setTimeout(function () {
           st.busy = false;
           hideFeedback();
@@ -391,6 +395,7 @@ function renderCombat() {
       taken = Math.max(1, Math.round(taken * 0.25));
       var labelB = "格挡成功，只受了点轻伤（-" + taken + "）。";
       showFeedback("block", "格挡", "player", taken);
+      SFX.block(); /* v8.7：格挡音效 */
       applyPlayerHit(taken, labelB);
       return;
     }
@@ -400,10 +405,12 @@ function renderCombat() {
       if (!st.shifted) taken = Math.round(taken * 1.15);
       label = isRush ? "蓄力重击及体，你没来得及格挡（-" + taken + "）！" : "杀气及体，你没来得及格挡（-" + taken + "）！";
       showFeedback("hurt", "未挡住！", "player", taken);
+      SFX.hurt(); /* v8.7：没挡住音效 */
     } else {
       /* v7.2：针左右往返，早晚文案按针与绿区的相对位置说清，不再误导成只能往右 */
       label = tapPos < st.blockStart ? "针还没走到绿区就挡了——早了一步（-" + taken + "）。等针走进绿区再挡。" : "针已经走过绿区才挡——迟了一步（-" + taken + "）。针会往返走回来，下趟看准再挡。";
       showFeedback("hurt", tapPos < st.blockStart ? "太早了" : "太迟了", "player", taken);
+      SFX.hurt(); /* v8.7：挡早/挡迟音效 */
     }
     applyPlayerHit(taken, label);
   }
@@ -434,6 +441,7 @@ function renderCombat() {
     st.pills -= 1;
     paintBars();
     setMsg("你服下疗伤丹，气血回升（+" + heal + "）。对方趁机逼近——格挡！");
+    SFX.heal(); /* v8.7：服丹回血音效 */
     beginDefend();
   });
   if (fleeBtn) fleeBtn.addEventListener("click", function () {
@@ -447,6 +455,7 @@ function renderCombat() {
     flashPlayer();
     paintBars();
     if (st.pHp <= 0) { finish("lose", "没能跑掉，还挨了致命一击（-" + taken + "）。"); return; }
+    SFX.hurt(); /* v8.7：撤退失败挨打音效（致命则由 finish 响败音，不重复） */
     setMsg("没跑掉，还挨了一记（-" + taken + "）！对方再度扑来——格挡！");
     beginDefend();
   });

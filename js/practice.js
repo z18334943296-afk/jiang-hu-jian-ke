@@ -65,6 +65,7 @@ function renderTrain() {
       fbEl.className = "fb-chip fb-pop " + fbCls;
       fbEl.textContent = fbText;
       fbEl.style.display = "";
+      if (gain >= 30) SFX.crit(); else if (gain >= 16) SFX.hit(); else SFX.miss(); /* v8.7：练剑出剑音效按命中质量 */
       gainEl.textContent = "+" + gain;
       gainEl.style.display = "";
       setTimeout(function () {
@@ -85,6 +86,9 @@ function renderTrain() {
   function showFinish() {
     needle.stop();
     var total = results.reduce(function (a, b) { return a + b; }, 0);
+    /* v8.7：收功音效——验关通过响过关音，普通/闭关练完响小胜音；验关失败不响，收功时 endRun 会响败音 */
+    if (S.gateTrain) { if (total >= gateTrainThreshold(run)) SFX.gatePass(); }
+    else SFX.win();
     var shown = swordProgReward(run, Math.round(total * fate.trainMult));
     var gateLine = "";
     if (S.gateTrain) {

@@ -108,6 +108,7 @@ function deliverJourney() {
   var gateClear = wasGate && gateMet(nr);
   S.gateEscort = false;
   saveSoon();
+  if (gateClear) SFX.gatePass(); else SFX.win(); /* v8.7：送达音效——计入门槛响过关音，否则响小胜音 */
   showSummary({
     heading: "押镖送达",
     title: "押镖 · " + j.tierName,

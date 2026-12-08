@@ -166,6 +166,7 @@ function startEpilogue() {
   S.epilogue = { path: null, beat: 0, result: null, picks: {} };
   S.run = Object.assign({}, run, { log: ["华山之巅连胜三杰，夺得「天下第一」。接下来，江湖问你：夺魁之后，你要往哪条路走？"].concat(run.log).slice(0, 40) });
   save(); /* v8.4：夺魁入篇当场落盘，不等 300ms 防抖，称号与篇章入口立即持久化 */
+  SFX.chapterClear(); /* v8.7：夺魁入篇音效（五声音阶琶音） */
   S.screen = "epilogue";
   render();
 }

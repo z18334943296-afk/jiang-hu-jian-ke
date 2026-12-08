@@ -146,6 +146,28 @@ function bindNotesDrawer() {
   if (ov) ov.addEventListener("click", function () { S.showNotes = false; S.keepScroll = true; render(); });
 }
 
+/* ================= v8.7：音效设置行（开始屏与主界面面板区共用） =================
+   静音开关 + 三档音量两个按钮，按钮文字即当前状态；改动立即写回独立存档键，
+   就地刷新按钮文字，不整页重绘。 */
+function audioMuteLabel() { return SFX.isMuted() ? "音效：关" : "音效：开"; }
+function audioVolLabel() { return "音量：" + SFX.volName(); }
+function audioSettingsRowHtml(prefix) {
+  var muted = SFX.isMuted();
+  return '<div style="display:flex;gap:.5rem">' +
+    '<button type="button" id="' + prefix + '-audio-mute" class="btn-ghost" style="flex:1;min-height:2.75rem;font-size:14px">' + audioMuteLabel() + '</button>' +
+    '<button type="button" id="' + prefix + '-audio-vol" class="btn-ghost" style="flex:1;min-height:2.75rem;font-size:14px"' + (muted ? ' disabled' : '') + '>' + audioVolLabel() + '</button></div>';
+}
+function bindAudioSettings(prefix) {
+  var m = document.getElementById(prefix + "-audio-mute");
+  var v = document.getElementById(prefix + "-audio-vol");
+  function refresh() {
+    if (m) m.textContent = audioMuteLabel();
+    if (v) { v.textContent = audioVolLabel(); v.disabled = SFX.isMuted(); v.style.opacity = SFX.isMuted() ? ".45" : "1"; }
+  }
+  if (m) m.addEventListener("click", function () { SFX.toggleMute(); refresh(); SFX.click(); });
+  if (v) v.addEventListener("click", function () { SFX.cycleVolume(); refresh(); SFX.click(); });
+}
+
 function renderStart() {
   var run = S.run, meta = S.meta;
   var h = '<main style="margin:0 auto;width:100%;max-width:36rem;padding-bottom:2.5rem">';
@@ -172,6 +194,7 @@ function renderStart() {
   h += '<p style="margin:0;text-align:center;font-size:12px;color:var(--dim)">进度保存在这台设备的浏览器里，同一台设备下次打开能接着玩；换设备或清缓存会丢失。</p>';
   /* v7.1：版本卡已撤下——开始页只留版本徽章，更新公告在右侧竖签抽屉里 */
   h += '<button type="button" id="btn-legacy" class="btn-ghost" style="min-height:2.75rem;font-size:14px">传承阁（传承点 ' + meta.legacy + '）</button>';
+  h += audioSettingsRowHtml("start"); /* v8.7：音效设置入口（开始屏） */
   if (S.showLegacy) h += legacyPanelHtml();
   /* 历代剑客 */
   h += '<div class="card"><h3 class="font-cal" style="margin:0;font-size:24px">历代剑客</h3>';
@@ -199,6 +222,7 @@ function renderStart() {
   var br = document.getElementById("btn-restart");
   if (br) bindConfirm(br, function () { S.screen = "create"; render(); });
   document.getElementById("btn-legacy").addEventListener("click", function () { S.showLegacy = !S.showLegacy; render(); });
+  bindAudioSettings("start"); /* v8.7：音效设置按钮接线 */
   bindConfirm(document.getElementById("btn-wipe"), function () {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     S.run = null; S.meta = defaultMeta(); S.chronicle = []; S.showLegacy = false;
@@ -378,6 +402,8 @@ function renderMain() {
     h += '<button type="button" role="tab" data-panel="' + pair[0] + '" aria-selected="' + (S.panel === pair[0]) + '" class="tab-btn' + (S.panel === pair[0] ? " on" : "") + '">' + pair[1] + '</button>';
   });
   h += '</div>';
+  /* v8.7：音效设置入口（主界面面板区） */
+  h += '<div style="margin-top:.5rem">' + audioSettingsRowHtml("main") + '</div>';
 
   if (S.panel === "sword") h += swordPanelHtml(run);
   if (S.panel === "sect") h += sectPanelHtml(run);
@@ -419,6 +445,7 @@ function renderMain() {
     });
   });
   document.getElementById("btn-tostart").addEventListener("click", function () { S.screen = "start"; render(); });
+  bindAudioSettings("main"); /* v8.7：音效设置按钮接线 */
   app.querySelectorAll("[data-debug-chapter]").forEach(function (b) { b.addEventListener("click", function () { debugJumpToChapter(Number(b.getAttribute("data-debug-chapter"))); }); });
   app.querySelectorAll("[data-debug-boost]").forEach(function (b) { b.addEventListener("click", function () { debugBoost(); }); });
   app.querySelectorAll("[data-debug-gate]").forEach(function (b) { b.addEventListener("click", function () { debugGateDone(); }); });
@@ -845,6 +872,7 @@ function consumeRouteStep(nodeId) {
   if (rt.stepsLeft <= 0 && !run.gatePhase) {
     run.gatePhase = true;
     run.log = ["路线走完，步尽于此——本章出关门槛：" + gateProgressText(run) + "。"].concat(run.log).slice(0, 40);
+    SFX.roadDone(); /* v8.7：路线走完音效 */
   }
   S.routeChoice = null;
   saveSoon();
@@ -865,6 +893,7 @@ function clearChapter() {
     run.gatePhase = false;
     run.log = ["八章江湖路全部走完！「" + (ch ? ch.name : "") + "」已过——华山论剑的大门，自此为你敞开。"].concat(run.log).slice(0, 40);
     S.chapterMsg = "江湖路走完了！回主界面，登华山论剑，夺天下第一。";
+    SFX.roadDone(); /* v8.7：八章走完音效 */
   } else {
     run.chapter = (run.chapter || 0) + 1;
     run.chapterDay0 = run.day;
@@ -872,6 +901,7 @@ function clearChapter() {
     run.gatePhase = false; /* v8：路线在选路时生成 */
     run.log = ["过关！自此踏入第 " + (run.chapter + 1) + " 章「" + CHAPTERS[run.chapter].name + "」。"].concat(run.log).slice(0, 40);
     S.chapterMsg = "过关！第 " + (run.chapter + 1) + " 章「" + CHAPTERS[run.chapter].name + "」——新的路线已经铺开。";
+    SFX.chapterClear(); /* v8.7：出关音效（五声音阶琶音） */
   }
   saveSoon();
 }
@@ -950,6 +980,7 @@ function applyShortcutSkip(steps) {
   if (rt.stepsLeft <= 0 && !run.gatePhase) {
     run.gatePhase = true;
     run.log = ["抄近路走完最后一段，路线到头了——本章出关门槛：" + gateProgressText(run) + "。"].concat(run.log).slice(0, 40);
+    SFX.roadDone(); /* v8.7：捷径走完最后一段音效 */
   } else {
     run.log = ["抄近路连过 " + steps + " 段路，只耗了 1 日。"].concat(run.log).slice(0, 40);
   }

@@ -28,6 +28,9 @@ function endRun(finalRun, ending, cause, partial) {
   S.meta.lives += 1;
   S.meta.bestRank = Math.max(S.meta.bestRank, rankIdx(finalRun.fame));
   if ((ending === "天下第一" || EPILOGUE_ENDINGS.indexOf(ending) >= 0) && S.meta.titles.indexOf("天下第一") < 0) S.meta.titles.push("天下第一"); /* v8.3：走天下第一篇三条路的结局也算夺过魁，称号只记一次 */
+  /* v8.7：结局音效——夺魁/新结局胜；战死类败，但战斗里 finish 已响过败音的（S.combat 还在）不再重复 */
+  if (ending === "天下第一" || EPILOGUE_ENDINGS.indexOf(ending) >= 0) SFX.win();
+  else if (!S.combat) SFX.lose();
   S.chronicle.unshift({
     heroName: finalRun.name,
     ending: ending,
@@ -133,6 +136,7 @@ function applyOutcome(o, advanceDay, baseStamina) {
 
 function startCombat(spec, source, extra) {
   extra = extra || {};
+  SFX.combatStart(); /* v8.7：开战音效 */
   var enemy = makeEnemy(spec.kind, spec.tier, rng, extra.tourneyIdx, spec.enemyName);
   if (spec.enemyStyle) enemy.style = spec.enemyStyle;
   enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
