@@ -185,3 +185,43 @@ box-shadow: 0 10px 15px -3px rgba(0,0,0,.3);
 @media (prefers-reduced-motion: reduce) {
 .slash-in,.hit-shake,.hit-flash,.block-flash,.dmg-float,.fb-pop,.banner-in { animation: none;}
 }
+
+/* ============ v8.5：战斗屏三段式布局（手机竖屏一屏内打完） ============ */
+.cb-shell { display:flex; flex-direction:column; height:100vh; height:100svh; height:100dvh; padding-top:.75rem; padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+.cb-card { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:.75rem 1rem; }
+.cb-top { flex-shrink:0; }
+.cb-name-row { display:flex; align-items:baseline; gap:.5rem; }
+.cb-enemy-name { margin:0; font-size:22px; flex:1; min-width:0; overflow-wrap:break-word; }
+.cb-badge { flex-shrink:0; font-size:11px; font-weight:700; white-space:nowrap; border-radius:999px; padding:2px 7px; }
+.cb-stakes { flex-shrink:0; font-size:12px; color:var(--dim); white-space:nowrap; }
+#cb-ehpwrap { margin-top:.375rem; }
+.cb-guard { margin-top:.25rem; }
+.cb-guard .bar-track { height:6px; }
+.cb-guard .bar-row { font-size:11px; }
+#cb-php-wrap { margin-top:.375rem; }
+.cb-chips { display:flex; gap:.5rem; margin-top:.5rem; }
+.cb-chip { flex:1; min-height:2rem; font-size:13px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface-2); color:var(--text); }
+.cb-msg { flex:1 1 auto; min-height:3rem; margin:.75rem 0 0; overflow-y:auto; font-size:15px; line-height:1.7; }
+.cb-bottom { flex-shrink:0; }
+.cb-needle-wrap { position:relative; margin-top:.5rem; }
+.cb-prompts { position:absolute; left:0; right:0; bottom:calc(100% + 4px); z-index:5; pointer-events:none; }
+.cb-prompts p { pointer-events:none; }
+.cb-tip { margin:.375rem 0 0; text-align:center; font-size:12px; color:var(--dim); }
+#cb-main { margin-top:.75rem; }
+.cb-subrow { margin-top:.5rem; display:flex; gap:.5rem; }
+.cb-subrow .btn-sub { flex:1; min-height:3rem; font-size:14px; width:auto; }
+.cb-drawer { top:auto; bottom:0; left:0; right:0; width:auto; max-height:70vh; max-height:70dvh; border-left:none; border-top:1px solid var(--border); box-shadow:0 -12px 32px rgba(0,0,0,.3); animation:cb-drawer-in .22s ease-out; }
+@keyframes cb-drawer-in { from { transform:translateY(40px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+@media (max-height:700px) {
+  .cb-shell { padding-top:.5rem; }
+  .cb-card { padding:.5rem .75rem; }
+  .cb-enemy-name { font-size:20px; }
+  .cb-msg { margin-top:.5rem; font-size:14px; }
+  #cb-main { min-height:3.5rem; font-size:1.5rem; }
+}
+@media (max-height:620px) {
+  .cb-msg { font-size:13px; }
+  .cb-chip { font-size:12px; }
+  .cb-chips { margin-top:.375rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cb-drawer { animation:none; } }

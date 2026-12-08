@@ -27,32 +27,51 @@ function renderCombat() {
 
   var stakesLabel = spec.stakes === "deadly" ? "生死战" : spec.stakes === "friendly" ? "切磋" : "恶战";
   var counterCls = counter.good === true ? "background:rgba(91,140,90,.15);color:#3f6b3e" : counter.good === false ? "background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent-ink)" : "background:rgba(0,0,0,.05);color:var(--dim)";
-  var h = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
-    '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
-    '<h2 class="font-cal" style="margin:0;font-size:24px">' + esc(enemy.name) + '</h2>' +
-    '<span style="font-size:12px;color:var(--dim)">' + stakesLabel + '</span></div>' +
-    '<div style="margin-top:.5rem" id="cb-ehpwrap"><div id="cb-ehp">' + barHtml(Math.max(0, st.eHp), enemy.maxHp, "var(--accent)", "对方气血", Math.max(0, st.eHp) + " / " + enemy.maxHp) + '</div></div>' +
-    '<div style="margin-top:.375rem" id="cb-guard">' + barHtml(st.guard, enemy.guardMax, "#b08968", "对方架势（打空 → 破防）", st.guard + " / " + enemy.guardMax) + '</div>' +
-    '<div style="margin-top:.75rem" id="cb-php-wrap"><div id="cb-php">' + barHtml(Math.max(0, st.pHp), run.maxHp, "#5b8c5a", run.name + "（你）", Math.max(0, st.pHp) + " / " + run.maxHp) + '</div></div>' +
-    '<p style="margin:.5rem 0 0;border-radius:6px;padding:.375rem .5rem;font-size:12px;line-height:1.6;' + counterCls + '">对方剑路· 你使《' + esc(tech.name) + '》——' + esc(counter.label) + '</p>' +
-    '<p id="cb-tele" style="display:none;margin:.5rem 0 0;border-radius:6px;background:color-mix(in srgb, var(--accent) 15%, transparent);padding:.375rem .5rem;font-size:12px;font-weight:600;line-height:1.6;color:var(--accent-ink)"></p>' +
-    '<p id="cb-exposed" style="display:none;margin:.5rem 0 0;border-radius:6px;background:color-mix(in srgb, var(--gold) 20%, transparent);padding:.375rem .5rem;font-size:12px;font-weight:600;line-height:1.6;color:var(--gold)"></p>' +
-    '<p id="cb-msg" class="slash-in" style="margin:1rem 0 0;min-height:3rem;font-size:15px;line-height:1.7">' + esc(st.msg) + '</p>' +
-    '<div class="needle-track" style="margin-top:.5rem" aria-hidden="true">' +
+  var counterWord = counter.good === true ? "克制" : counter.good === false ? "被克" : "相持";
+  /* v8.5：战斗屏三段式布局——顶部钉死状态区，中部弹性战报，底部钉死操作区；提示改浮层，属性与见闻进抽屉 */
+  var h = '<section class="wrap cb-shell"><div class="card cb-card">' +
+    '<div class="cb-top">' +
+    '<div class="cb-name-row">' +
+    '<h2 class="font-cal cb-enemy-name">' + esc(enemy.name) + '</h2>' +
+    '<span class="cb-badge" style="' + counterCls + '">' + counterWord + '</span>' +
+    '<span class="cb-stakes">' + stakesLabel + '</span></div>' +
+    '<div id="cb-ehpwrap"><div id="cb-ehp">' + barHtml(Math.max(0, st.eHp), enemy.maxHp, "var(--accent)", "对方气血", Math.max(0, st.eHp) + " / " + enemy.maxHp) + '</div></div>' +
+    '<div id="cb-guard" class="cb-guard">' + barHtml(st.guard, enemy.guardMax, "#b08968", "对方架势（打空 → 破防）", st.guard + " / " + enemy.guardMax) + '</div>' +
+    '<div id="cb-php-wrap"><div id="cb-php">' + barHtml(Math.max(0, st.pHp), run.maxHp, "#5b8c5a", run.name + "（你）", Math.max(0, st.pHp) + " / " + run.maxHp) + '</div></div>' +
+    '<div class="cb-chips">' +
+    '<button type="button" id="cb-chip-attr" class="cb-chip">属性详情</button>' +
+    '<button type="button" id="cb-chip-log" class="cb-chip">江湖见闻</button>' +
+    '</div></div>' +
+    '<p id="cb-msg" class="slash-in cb-msg">' + esc(st.msg) + '</p>' +
+    '<div class="cb-bottom">' +
+    '<div class="cb-needle-wrap">' +
+    '<div class="cb-prompts">' +
+    '<p id="cb-tele" style="display:none;margin:0;border-radius:6px;background:color-mix(in srgb, var(--accent) 15%, transparent);padding:.375rem .5rem;font-size:12px;font-weight:600;line-height:1.6;color:var(--accent-ink)"></p>' +
+    '<p id="cb-exposed" style="display:none;margin:.25rem 0 0;border-radius:6px;background:color-mix(in srgb, var(--gold) 20%, transparent);padding:.375rem .5rem;font-size:12px;font-weight:600;line-height:1.6;color:var(--gold)"></p>' +
+    '</div>' +
+    '<div class="needle-track" aria-hidden="true">' +
     '<div id="cb-rushzone" style="position:absolute;top:0;bottom:0;display:none;background:var(--accent);opacity:.3"></div>' +
     '<div id="cb-zone1" style="position:absolute;top:0;bottom:0"></div>' +
     '<div id="cb-zone2" style="position:absolute;top:0;bottom:0"></div>' +
     '<div id="cb-needle" class="needle"></div>' +
     '<span id="cb-fb" class="fb-chip" style="display:none"></span>' +
     '<span id="cb-dmg" class="dmg-float" style="display:none;position:absolute;top:2px;font-size:16px;font-weight:900"></span></div>' +
-    '<p id="cb-tip" style="margin:.375rem 0 0;text-align:center;font-size:12px;color:var(--dim)"></p>' +
-    '<button type="button" id="cb-main" class="big-btn" style="margin-top:.75rem">出 剑</button>' +
-    '<div style="margin-top:.5rem;display:flex;gap:.5rem">' +
-    '<button type="button" id="cb-pill" class="btn-sub" style="flex:1;min-height:2.75rem;font-size:14px;width:auto">疗伤丹 ×' + st.pills + '</button>' +
-    (ctx.source !== "tournament" ? '<button type="button" id="cb-flee" class="btn-sub" style="flex:1;min-height:2.75rem;font-size:14px;width:auto">撤退（看身法）</button>' : '') +
     '</div>' +
-    '<p style="margin:.75rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">主修《' + esc(tech.name) + '》' + techDmgMult(run).toFixed(2) + ' 倍伤害 · 佩' + esc(weapon.name) + ' · 剑意「' + esc(INTENT_NAMES[run.intent] || "") + '」' + (tDef ? ' · 天赋「' + esc(tDef.name) + '」' : '') + '</p>' +
-    '</div></section>';
+    '<p id="cb-tip" class="cb-tip"></p>' +
+    '<button type="button" id="cb-main" class="big-btn">出 剑</button>' +
+    '<div class="cb-subrow">' +
+    '<button type="button" id="cb-pill" class="btn-sub">疗伤丹 ×' + st.pills + '</button>' +
+    (ctx.source !== "tournament" ? '<button type="button" id="cb-flee" class="btn-sub">撤退（看身法）</button>' : '') +
+    '</div>' +
+    '</div></div>' +
+    '<div class="notes-overlay" id="cb-drawer-overlay" style="display:none"></div>' +
+    '<aside class="notes-drawer cb-drawer" id="cb-drawer" role="dialog" aria-label="战斗详情" style="display:none">' +
+    '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
+    '<h3 class="font-cal" id="cb-drawer-title" style="margin:0;font-size:22px">属性详情</h3>' +
+    '<button type="button" id="cb-drawer-close" class="btn-ghost" style="width:auto;min-height:2.25rem;padding:0 .8rem;font-size:13px">关闭</button></div>' +
+    '<div id="cb-drawer-body" style="margin-top:.5rem"></div>' +
+    '</aside>' +
+    '</section>';
   app.innerHTML = h;
 
   var needleEl = document.getElementById("cb-needle");
@@ -68,6 +87,44 @@ function renderCombat() {
   var mainBtn = document.getElementById("cb-main");
   var pillBtn = document.getElementById("cb-pill");
   var fleeBtn = document.getElementById("cb-flee");
+
+  /* v8.5：战斗抽屉——属性详情 / 江湖见闻（复用 .notes-drawer，底部弹出，70dvh 内自己滚动） */
+  var drawerOv = document.getElementById("cb-drawer-overlay");
+  var drawerEl = document.getElementById("cb-drawer");
+  var drawerTitle = document.getElementById("cb-drawer-title");
+  var drawerBody = document.getElementById("cb-drawer-body");
+  function attrHtml() {
+    var s = '<p style="margin:0;font-size:13px;line-height:1.8">' + esc(counter.label) + '</p>' +
+      '<ul style="margin:.5rem 0 0;padding:0;list-style:none;font-size:14px;line-height:1.9">' +
+      '<li>主修《' + esc(tech.name) + '》· ' + techDmgMult(run).toFixed(2) + ' 倍伤害</li>' +
+      '<li>佩' + esc(weapon.name) + '</li>' +
+      '<li>剑意「' + esc(INTENT_NAMES[run.intent] || "") + '」</li>' +
+      (tDef ? '<li>天赋「' + esc(tDef.name) + '」</li>' : '') +
+      '<li>疗伤丹 ×' + st.pills + '（回血 ' + Math.round(pillHealPct * 100) + '%）</li>' +
+      '<li>气血 ' + Math.max(0, st.pHp) + ' / ' + run.maxHp + ' · 对方架势 ' + Math.max(0, st.guard) + ' / ' + enemy.guardMax + '</li>' +
+      '</ul>';
+    return s;
+  }
+  function logHtml() {
+    var rows = run.log.slice(0, 10).map(function (line, i) {
+      return '<li style="margin-bottom:.5rem;font-size:14px;line-height:1.6;color:' + (i === 0 ? "var(--text)" : "var(--dim)") + '">' + esc(line) + '</li>';
+    }).join("");
+    return '<ul style="margin:0;padding:0;list-style:none">' + rows + '</ul>';
+  }
+  function openDrawer(kind) {
+    drawerTitle.textContent = kind === "log" ? "江湖见闻" : "属性详情";
+    drawerBody.innerHTML = kind === "log" ? logHtml() : attrHtml();
+    drawerOv.style.display = "";
+    drawerEl.style.display = "";
+  }
+  function closeDrawer() {
+    drawerOv.style.display = "none";
+    drawerEl.style.display = "none";
+  }
+  document.getElementById("cb-chip-attr").addEventListener("click", function () { openDrawer("attr"); });
+  document.getElementById("cb-chip-log").addEventListener("click", function () { openDrawer("log"); });
+  document.getElementById("cb-drawer-close").addEventListener("click", closeDrawer);
+  drawerOv.addEventListener("click", closeDrawer);
 
   var needle = null;
   var lastPos = 0;
