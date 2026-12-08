@@ -138,12 +138,18 @@ function deliverJourney() {
       ? "这一趟计入本章出关门槛——" + gateProgressText(nr) + "。" + (gateClear ? "门槛已全部达成，点「继续」回关口，「出关」按钮已经点亮。" : gateMode(nr) === "and" ? "还差练剑达标一项。" : "")
       : "这是" + j.tierName + "：只结镖银，不计出关趟数——" + gateProgressText(nr) + "。"]
   }, function () {
-    /* v9.5：押镖送达后，名声够了且无门派时，35% 有门派执事在镖局门口等你——
-       押镖路上也该有门派来找，而不是八章押下来一次都不见。仍保留随机性，不必中。 */
+    /* v9.5（Runable 独立诊断复核，代码为准）：押镖流程原来根本不抽招揽池，
+       押镖型玩家八章撞不见门派是必然。改法：正常送达、名声已到账后，第一
+       次合格送达（名声≥60、无门派、侠义>−20）保底安排一次招揽——不是再加
+       一个低概率。sectInviteOffered 记在存档里，只触发一次，避免重复送达
+       或重复点击连续弹邀请；婉拒后想入派就走云游/路线奇遇（招揽权重 ×5）。
+       回关口行为不变（wasGate 时回路线图），本章限时结算不变。 */
     var nr2 = S.run;
-    if (nr2 && !nr2.sectId && nr2.fame >= 60 && nr2.karma > -20) {
+    if (nr2 && !nr2.sectId && !nr2.sectInviteOffered && nr2.fame >= 60 && nr2.karma > -20) {
       var inv = EVENTS.find(function (e) { return e.id === "sect_invite"; });
-      if (inv && rng() < 0.35) {
+      if (inv) {
+        nr2.sectInviteOffered = true;
+        saveSoon();
         S.lastEventId = "sect_invite";
         S.currentEvent = inv;
         S.pickedChoice = null;

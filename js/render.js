@@ -486,6 +486,31 @@ function renderMain() {
   if (S.eventMinimized && S.currentEvent) { app.insertAdjacentHTML("beforeend", eventPillHtml()); bindEventPill(); } /* v9.0：收起的奇遇在各屏都可重弹 */
 }
 
+/* ================= v9.5：剑谱进度 =================
+   根因（Runable 独立诊断复核，代码为准）：未习得卡片只写「出处」，不显示
+   当前进度，玩家看不出离门槛差多少；且青元/落英的出处文案与实现不符
+   （青元只由神秘老人授，残页秘籍只发修为；落英只由残页秘籍授，瀑布悟剑
+   只发修为或剑意）。出处文案已在 js/data.js 里改对，这里只显示真实门槛
+   与当前值。门槛数值本身不动（剑冢 13、万剑剑意 4、独孤 120/20）。 */
+function techProgress(run, tech) {
+  if (tech.id === "qingyuan") return "出处：奇遇「神秘老人」（恭敬请教，剑术越高越易得传）";
+  if (tech.id === "luoying") return "出处：奇遇「残页秘籍」（悟性 " + run.insight + "/6，参悟 10 两）";
+  if (tech.id === "wanjian") return "剑意 " + run.intent + "/4（到 4 层可参悟）";
+  if (tech.id === "dugu") {
+    var s = "剑冢：剑术 " + run.sword + "/13（约 18% 悟得）";
+    if (run.sectId === "huashan") s += "；华山藏经阁：剑术 " + run.sword + "/20、贡献 " + run.sectContrib + "/120";
+    else if (!run.sectId) s += "；或入华山后走藏经阁（剑术 20、贡献 120）";
+    else s += "（你已是" + sectName(run.sectId) + "弟子，藏经阁须入华山）";
+    return s;
+  }
+  if (tech.sectId) {
+    var sn = sectName(tech.sectId);
+    if (!run.sectId) return "需先入" + sn + "（名声 60 后招揽，藏经阁参修贡献 30）";
+    if (run.sectId === tech.sectId) return sn + "藏经阁参修（贡献 " + run.sectContrib + "/30）";
+    return "需入" + sn + "（你已是" + sectName(run.sectId) + "弟子）";
+  }
+  return "出处：" + tech.source;
+}
 function swordPanelHtml(run) {
   var h = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
   TECHNIQUES.forEach(function (tech) {
@@ -503,10 +528,10 @@ function swordPanelHtml(run) {
       if (!equipped) h += '<button type="button" data-equip="' + tech.id + '" class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto">改修此剑</button>';
       h += '<button type="button" data-upprog="' + tech.id + '"' + (lvl >= 5 || run.swordProg < 40 ? " disabled" : "") + ' class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto' + (lvl >= 5 || run.swordProg < 40 ? ";opacity:.4" : "") + '">' + (lvl >= 5 ? "已至 5 层圆满" : "苦修精进（修为 40 · 一日）") + '</button>';
       h += '</div>';
-    } else if (tech.id === "wanjian" && run.intent >= 3) {
+    } else if (tech.id === "wanjian" && run.intent >= 4) {
       h += '<button type="button" id="btn-wanjian" class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px">剑意已至，参悟《万剑归宗》（一日）</button>';
     } else {
-      h += '<p style="margin:.25rem 0 0;font-size:12px;color:var(--dim)">尚未习得 · 出处：' + tech.source + '</p>';
+      h += '<p style="margin:.25rem 0 0;font-size:12px;color:var(--dim)">尚未习得 · ' + techProgress(run, tech) + '</p>';
     }
     h += '</div>';
   });
@@ -533,7 +558,7 @@ function bindSwordPanel(run) {
   });
   var bw = document.getElementById("btn-wanjian");
   if (bw) bw.addEventListener("click", function () {
-    if (S.run.intent < 3 || S.run.techLevels["wanjian"]) return;
+    if (S.run.intent < 4 || S.run.techLevels["wanjian"]) return;
     var tl = Object.assign({}, S.run.techLevels); tl["wanjian"] = 1;
     S.run = Object.assign({}, S.run, { day: S.run.day + 1, techLevels: tl, equippedTech: "wanjian", log: ["剑意通明之夜，你望着满天星斗忽然大笑——万剑归宗，成了。已改修《万剑归宗》。"].concat(S.run.log).slice(0, 40) });
     saveSoon(); render();
@@ -544,7 +569,7 @@ function sectPanelHtml(run) {
   var h = '<div class="card" style="margin-top:.75rem">';
   if (!run.sectId) {
     h += '<h3 class="font-cal" style="margin:0;font-size:24px">无门无派</h3>' +
-      '<p style="margin:.25rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">名声达到 60 后，云游江湖时自有华山、武当、峨眉三派遣人来招揽。入派后可做门派任务攒贡献，在藏经阁换学本派绝学' + (run.fame < 60 ? "（当前名声 " + run.fame + " / 60）" : "——你名声已够，出去云游等等消息吧") + '。不过记住：侠义太低，正派不会来招揽你，来敲门的可能是血刀门；入了正派又作恶，是会被师门问罪的。</p>' +
+      '<p style="margin:.25rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">名声达到 60 后，云游江湖时自有华山、武当、峨眉三派遣人来招揽；押镖送达后名声一够，第一次合格送达就有门派执事在镖局门口等你。入派后可做门派任务攒贡献，在藏经阁换学本派绝学' + (run.fame < 60 ? "（当前名声 " + run.fame + " / 60）" : (run.sectInviteOffered ? "——上次招揽你婉拒了，想入派就去云游江湖碰碰运气" : "——你名声已够，下一趟押镖送达后自有使者来请（也可去云游江湖）")) + '。不过记住：侠义太低，正派不会来招揽你，来敲门的可能是血刀门；入了正派又作恶，是会被师门问罪的。</p>' +
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     SECTS.forEach(function (s) {
       h += '<p style="margin:0;font-size:14px"><b>' + s.name + '</b><span style="color:var(--dim)">——' + s.desc + '</span></p>';
@@ -560,14 +585,14 @@ function sectPanelHtml(run) {
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     TECHNIQUES.filter(function (t2) { return t2.sectId === run.sectId; }).forEach(function (t2) {
       var lvl = run.techLevels[t2.id];
-      var learnCost = t2.id === "dugu" ? 80 : 30; /* v9.5：独孤九剑参修从贡献 120 → 80 */
+      var learnCost = t2.tier >= 3 ? 120 : 30;
       h += '<div style="border:1px solid var(--border);border-radius:6px;background:var(--surface-2);padding:.75rem">' +
         '<p style="margin:0;font-size:14px;font-weight:600">《' + t2.name + '》' + (lvl ? '<span style="margin-left:.25rem;font-size:12px;font-weight:400;color:var(--gold)">' + lvl + ' 层</span>' : '') + '</p>' +
         '<p style="margin:0;font-size:12px;color:var(--dim)">' + t2.desc + '</p>';
       if (!lvl) {
-        var dis = run.sectContrib < learnCost || (t2.id === "dugu" && run.sword < 16); /* v9.5：独孤九剑参修从剑术 20 → 16 */
+        var dis = run.sectContrib < learnCost || (t2.id === "dugu" && run.sword < 20);
         h += '<button type="button" data-learnsect="' + t2.id + '"' + (dis ? " disabled" : "") + ' class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px' + (dis ? ";opacity:.4" : "") + '">' +
-          (t2.id === "dugu" && run.sword < 16 ? "参修需剑术 16（现 " + run.sword + "）" : "参修（贡献 " + learnCost + "）") + '</button>';
+          (t2.id === "dugu" && run.sword < 20 ? "参修需剑术 20（现 " + run.sword + "）" : "参修（贡献 " + learnCost + "）") + '</button>';
       } else {
         var dis2 = lvl >= 5 || run.sectContrib < 20 * lvl;
         h += '<button type="button" data-upsect="' + t2.id + '"' + (dis2 ? " disabled" : "") + ' class="btn-ghost" style="margin-top:.5rem;min-height:2.5rem;font-size:14px' + (dis2 ? ";opacity:.4" : "") + '">' +
@@ -588,9 +613,9 @@ function bindSectPanel(run) {
     b.addEventListener("click", function () {
       var id = b.getAttribute("data-learnsect");
       var t = technique(id);
-      var cost = t.id === "dugu" ? 80 : 30; /* v9.5：独孤九剑参修从贡献 120 → 80 */
+      var cost = t.tier >= 3 ? 120 : 30;
       if (S.run.sectContrib < cost || S.run.techLevels[id]) return;
-      if (id === "dugu" && S.run.sword < 16) return; /* v9.5：独孤九剑参修从剑术 20 → 16 */
+      if (id === "dugu" && S.run.sword < 20) return;
       var tl = Object.assign({}, S.run.techLevels); tl[id] = 1;
       S.run = Object.assign({}, S.run, { sectContrib: S.run.sectContrib - cost, techLevels: tl, equippedTech: id, log: ["藏经阁中，你获准参修《" + t.name + "》，并改修此剑。"].concat(S.run.log).slice(0, 40) });
       saveSoon(); render();
