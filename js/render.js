@@ -148,24 +148,31 @@ function bindNotesDrawer() {
 
 /* ================= v8.7：音效设置行（开始屏与主界面面板区共用） =================
    静音开关 + 三档音量两个按钮，按钮文字即当前状态；改动立即写回独立存档键，
-   就地刷新按钮文字，不整页重绘。 */
+   就地刷新按钮文字，不整页重绘。
+   v8.8：加第三个按钮「音乐：开/关」，与音效开关独立；音量按钮只在音效关且音乐也关时才禁用，
+   否则音量还管着音乐，不能灰掉。 */
 function audioMuteLabel() { return SFX.isMuted() ? "音效：关" : "音效：开"; }
 function audioVolLabel() { return "音量：" + SFX.volName(); }
+function musicLabel() { return SFX.isMusicOn() ? "音乐：开" : "音乐：关"; }
+function volDisabled() { return SFX.isMuted() && !SFX.isMusicOn(); }
 function audioSettingsRowHtml(prefix) {
-  var muted = SFX.isMuted();
   return '<div style="display:flex;gap:.5rem">' +
     '<button type="button" id="' + prefix + '-audio-mute" class="btn-ghost" style="flex:1;min-height:2.75rem;font-size:14px">' + audioMuteLabel() + '</button>' +
-    '<button type="button" id="' + prefix + '-audio-vol" class="btn-ghost" style="flex:1;min-height:2.75rem;font-size:14px"' + (muted ? ' disabled' : '') + '>' + audioVolLabel() + '</button></div>';
+    '<button type="button" id="' + prefix + '-audio-vol" class="btn-ghost" style="flex:1;min-height:2.75rem;font-size:14px"' + (volDisabled() ? ' disabled' : '') + '>' + audioVolLabel() + '</button>' +
+    '<button type="button" id="' + prefix + '-music-toggle" class="btn-ghost" style="flex:1;min-height:2.75rem;font-size:14px">' + musicLabel() + '</button></div>';
 }
 function bindAudioSettings(prefix) {
   var m = document.getElementById(prefix + "-audio-mute");
   var v = document.getElementById(prefix + "-audio-vol");
+  var mu = document.getElementById(prefix + "-music-toggle");
   function refresh() {
     if (m) m.textContent = audioMuteLabel();
-    if (v) { v.textContent = audioVolLabel(); v.disabled = SFX.isMuted(); v.style.opacity = SFX.isMuted() ? ".45" : "1"; }
+    if (v) { v.textContent = audioVolLabel(); v.disabled = volDisabled(); v.style.opacity = volDisabled() ? ".45" : "1"; }
+    if (mu) mu.textContent = musicLabel();
   }
   if (m) m.addEventListener("click", function () { SFX.toggleMute(); refresh(); SFX.click(); });
   if (v) v.addEventListener("click", function () { SFX.cycleVolume(); refresh(); SFX.click(); });
+  if (mu) mu.addEventListener("click", function () { SFX.toggleMusic(); refresh(); SFX.click(); });
 }
 
 function renderStart() {
@@ -211,6 +218,7 @@ function renderStart() {
   }
   h += '</div>';
   h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" style="min-height:2.5rem;width:100%;border:none;background:none;font-size:12px;color:var(--dim)">抹除全部存档</button>';
+  h += '<p style="margin:.25rem 0 0;text-align:center;font-size:11px;line-height:1.6;color:var(--dim)">背景音乐：Guzheng Morning · Antti Luode（CC BY 3.0，via Wikimedia Commons）</p>'; /* v8.8：BGM 授权小字（开始屏底部） */
   h += '</div></main>';
   h += notesDrawerHtml();
   app.innerHTML = h;

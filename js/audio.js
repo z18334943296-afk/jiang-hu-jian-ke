@@ -4,7 +4,9 @@
    规则：加载时不建 AudioContext；首次用户手势同步创建并 resume；
    每次发声前检查 ctx.state === "running"，否则直接返回、不事后补播；
    静音、未解锁或 AudioContext 不可用时所有方法静默返回、绝不抛错。
-   音效只是视觉反馈的补充，不替代任何视觉提示。 */
+   音效只是视觉反馈的补充，不替代任何视觉提示。
+   v8.8 BGM：HTMLAudioElement 循环播放本地 Guzheng Morning（CC BY 3.0），
+   与音效开关独立，音量共用弱/中/强三档；首次手势后淡入，切后台暂停。 */
 var SFX = (function () {
   var KEY = "jianghu-jianke-audio-v1";
   var VOLUMES = [0.3, 0.6, 1.0]; /* 弱 / 中 / 强 */
@@ -12,14 +14,16 @@ var SFX = (function () {
   var MAX_NODES = 8;      /* 并发上限 */
   var THROTTLE_MS = 40;   /* 同音节流 */
 
-  /* ---- 设置：独立 localStorage 键，不用游戏 SAVE_KEY，避免污染存档 ---- */
-  var settings = { muted: false, vol: 1 }; /* 默认开音效，音量中 */
+  /* ---- 设置：独立 localStorage 键，不用游戏 SAVE_KEY，避免污染存档 ----
+     v8.8：加 musicOn（音乐开/关，默认开），与音效开关独立；旧存档无此字段时默认开。 */
+  var settings = { muted: false, vol: 1, musicOn: true }; /* 默认开音效，音量中，音乐开 */
   try {
     var raw = localStorage.getItem(KEY);
     if (raw) {
       var p = JSON.parse(raw);
       if (p && typeof p.muted === "boolean") settings.muted = p.muted;
       if (p && typeof p.vol === "number" && isFinite(p.vol)) settings.vol = Math.max(0, Math.min(2, Math.floor(p.vol)));
+      if (p && typeof p.musicOn === "boolean") settings.musicOn = p.musicOn;
     }
   } catch (e) {}
   function persist() {
@@ -28,6 +32,59 @@ var SFX = (function () {
   function applyGain() {
     if (!master) return;
     try { master.gain.value = settings.muted ? 0 : VOLUMES[settings.vol]; } catch (e) {}
+  }
+
+  /* ---- BGM（v8.8）：HTMLAudioElement 循环播放本地文件 ----
+     不用 WebAudio 解码整首（3.5MB 走 audio 元素最稳）；loop 开启；
+     曲子首尾近静音，循环自然衔接；音量与音效共用弱/中/强三档，
+     但开关与音效独立——静音只掐音效，不影响音乐。
+     开音乐时从当前进度继续（暂停不断进度），淡入 1.2 秒；关音乐立即停，不留尾音。 */
+  var bgm = null, bgmBroken = false, fadeTimer = null;
+  var BGM_SRC = "./assets/audio/guzheng-morning.mp3";
+  var BGM_FADE_MS = 1500; /* 首次启动淡入 */
+  function bgmTargetVol() { return VOLUMES[settings.vol]; }
+  function applyMusicVolume() {
+    if (!bgm) return;
+    try { bgm.volume = bgmTargetVol(); } catch (e) {}
+  }
+  function stopFade() { if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; } }
+  /* 100ms 一步把音量从当前值斜到目标值；中途改音量/关音乐会先停掉淡入 */
+  function fadeBgmTo(target, ms) {
+    if (!bgm) return;
+    stopFade();
+    var start = 0;
+    try { start = bgm.volume; } catch (e) {}
+    if (!ms || ms <= 0 || Math.abs(target - start) < 0.01) { try { bgm.volume = target; } catch (e) {} return; }
+    var steps = Math.max(1, Math.round(ms / 100));
+    var i = 0;
+    fadeTimer = setInterval(function () {
+      i++;
+      var v = start + (target - start) * (i / steps);
+      try { bgm.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
+      if (i >= steps) stopFade();
+    }, 100);
+  }
+  function startBgm(fadeMs) {
+    if (!settings.musicOn || !unlocked || bgmBroken) return;
+    if (!bgm) {
+      try {
+        bgm = new Audio(BGM_SRC);
+        bgm.loop = true;
+        bgm.preload = "auto";
+        bgm.addEventListener("error", function () { bgmBroken = true; });
+      } catch (e) { bgmBroken = true; return; }
+    }
+    if (fadeMs > 0) { try { bgm.volume = 0; } catch (e) {} }
+    else applyMusicVolume();
+    var p = null;
+    try { p = bgm.play(); } catch (e) {}
+    if (p && p.catch) p.catch(function () {});
+    if (fadeMs > 0) fadeBgmTo(bgmTargetVol(), fadeMs);
+  }
+  function stopBgm() {
+    stopFade();
+    if (!bgm) return;
+    try { bgm.pause(); } catch (e) {}
   }
 
   /* ---- 音频图：AudioContext → masterGain → DynamicsCompressor → destination ---- */
@@ -118,6 +175,8 @@ var SFX = (function () {
   function unlock() {
     if (unlocked) {
       if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+      /* 下一次手势：音乐开着、还没播起来（被后台暂停或之前没建）就接着播 */
+      if (settings.musicOn && !bgmBroken && (!bgm || bgm.paused)) startBgm(800);
       return;
     }
     if (!AC || !ensureGraph()) return;
@@ -130,6 +189,7 @@ var SFX = (function () {
       src.start();
     } catch (e) {}
     unlocked = true;
+    startBgm(BGM_FADE_MS); /* v8.8：首次手势后 BGM 淡入；音乐关着就不启动 */
   }
 
   /* 首次手势同步解锁：不插 await / setTimeout，iOS 才不会静默失败 */
@@ -137,11 +197,14 @@ var SFX = (function () {
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
     document.addEventListener("visibilitychange", function () {
-      if (!ctx) return;
-      try {
-        if (document.hidden) { if (ctx.state === "running") ctx.suspend(); }
-        else if (ctx.state === "suspended") { ctx.resume(); }
-      } catch (e) {}
+      if (document.hidden) {
+        if (ctx) { try { if (ctx.state === "running") ctx.suspend(); } catch (e) {} }
+        if (bgm && !bgm.paused) { try { bgm.pause(); } catch (e) {} } /* v8.8：切后台停 BGM */
+      } else {
+        if (ctx) { try { if (ctx.state === "suspended") ctx.resume(); } catch (e) {} }
+        /* v8.8：回来时音乐开着且已解锁就从当前进度继续，淡入 0.8 秒；失败等下一次手势 */
+        if (settings.musicOn && unlocked && !bgmBroken && bgm && bgm.paused) startBgm(800);
+      }
     });
   }
 
@@ -156,10 +219,31 @@ var SFX = (function () {
     volName: function () { return VOL_NAMES[settings.vol]; },
     setVolume: function (i) {
       settings.vol = Math.max(0, Math.min(2, Math.floor(i) || 0));
-      persist(); applyGain(); return settings.vol;
+      persist(); applyGain();
+      if (bgm) { stopFade(); applyMusicVolume(); } /* v8.8：三档音量同时管 BGM */
+      return settings.vol;
     },
     cycleVolume: function () { return api.setVolume(settings.vol + 1 > 2 ? 0 : settings.vol + 1); },
     statusText: function () { return settings.muted ? "音效：关" : "音效：开 · " + VOL_NAMES[settings.vol]; },
+    /* ---- BGM 开关（v8.8）：与音效开关独立，状态存同一独立键 ---- */
+    isMusicOn: function () { return settings.musicOn; },
+    setMusicOn: function (on) {
+      settings.musicOn = !!on; persist();
+      if (settings.musicOn) { if (unlocked) startBgm(1200); } /* 从当前进度继续，淡入 */
+      else stopBgm(); /* 立即停，不留尾音 */
+      return settings.musicOn;
+    },
+    toggleMusic: function () { return api.setMusicOn(!settings.musicOn); },
+    musicStatusText: function () { return settings.musicOn ? "音乐：开" : "音乐：关"; },
+    /* 只读快照：供自测与调试，不发声 */
+    _state: function () {
+      return { muted: settings.muted, vol: settings.vol, unlocked: unlocked,
+        ctxState: ctx ? ctx.state : "none", active: active,
+        hasAudioContext: !!AC,
+        musicOn: settings.musicOn, bgmPaused: bgm ? bgm.paused : null,
+        bgmTime: bgm ? bgm.currentTime : null, bgmBroken: bgmBroken };
+    },
+    _bgm: function () { return bgm; },
 
     /* 命中：正弦 180→70Hz 下滑闷响 + 带通噪声碎片 */
     hit: function () {
@@ -260,12 +344,6 @@ var SFX = (function () {
     click: function () {
       if (!gate("click")) return;
       tone({ f0: 1200, dur: 0.04, type: "triangle", vol: 0.25 });
-    },
-    /* 只读快照：供自测与调试，不发声 */
-    _state: function () {
-      return { muted: settings.muted, vol: settings.vol, unlocked: unlocked,
-        ctxState: ctx ? ctx.state : "none", active: active,
-        hasAudioContext: !!AC };
     }
   };
   return api;
