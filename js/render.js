@@ -327,6 +327,8 @@ function renderMain() {
   if (!run) { S.screen = "start"; return render(); }
   var tech = technique(run.equippedTech);
   var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
+  var origin = ORIGINS.find(function (x) { return x.id === run.originId; }) || ORIGINS[0];
+  var runTalent = talent(run.talentId);
   var h = '<main class="wrap" style="padding-top:1rem">';
 
   /* v6：顶部常驻关卡签 */
@@ -349,6 +351,8 @@ function renderMain() {
     '<div class="stat-cell"><b style="color:var(--gold)">' + run.fame + '</b>名声</div>' +
     '<div class="stat-cell"><b>' + run.silver + '<span style="font-size:12px"> 两</span></b>银两</div></div>' +
     '<p style="margin:.5rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">佩「' + esc(weapon.name) + '」· 主修《' + esc(tech.name) + '》' + (run.techLevels[run.equippedTech] || 1) + ' 层 · 剑意「' + esc(INTENT_NAMES[run.intent] || "") + '」· 疗伤丹 ×' + run.pills + '</p>' +
+    '<p style="margin:.25rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">数值来源：剑术 ' + run.sword + '（出身 ' + origin.sword + ' ＋ 修为精进 ' + (run.sword - origin.sword) + '）· 身法 ' + run.body + '（出身 ' + origin.body + ' ＋ 永久增益 ' + (run.body - origin.body) + '）· 悟性 ' + run.insight + '（出身 ' + origin.insight + ' ＋ 永久增益 ' + (run.insight - origin.insight) + '）</p>' +
+    '<p style="margin:.25rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">出剑基础 ×' + (weapon.dmg * techDmgMult(run) * (1 + run.intent * 0.08)).toFixed(2) + '（佩剑 ×' + weapon.dmg + ' · 剑法 ×' + techDmgMult(run).toFixed(2) + ' · 剑意 +' + (run.intent * 8) + '%；剑路克制、天赋另算）· 出身被动【' + esc(origin.passive) + '】' + esc(origin.passiveDesc) + (runTalent ? ' · 天赋【' + esc(runTalent.name) + '】' + esc(runTalent.desc) : '') + '</p>' +
     '<p style="margin:.25rem 0 0;font-size:12px;line-height:1.6;color:var(--dim)">侠义 ' + (run.karma > 0 ? "+" + run.karma : run.karma) + '（' + esc(karmaTitle(run.karma)) + '）';
   var enemyNames = Object.keys(run.enemies);
   if (enemyNames.length > 0) h += '<span style="color:var(--accent-ink)"> · 仇家：' + esc(enemyNames.join("、")) + '</span>';
@@ -465,6 +469,7 @@ function renderMain() {
   bindRestPanel(run);
   bindLegacyPanel();
   bindNotesDrawer();
+  if (S.eventMinimized && S.currentEvent) { app.insertAdjacentHTML("beforeend", eventPillHtml()); bindEventPill(); } /* v9.0：收起的奇遇在各屏都可重弹 */
 }
 
 function swordPanelHtml(run) {
@@ -477,7 +482,8 @@ function swordPanelHtml(run) {
       '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
       '<p style="margin:0;font-size:16px;font-weight:600">《' + tech.name + '》<span style="margin-left:.5rem;font-size:12px;font-weight:400;color:var(--gold)">' + tierMark + '阶' + (lvl ? ' · ' + lvl + ' 层' : '') + '</span><span style="margin-left:.25rem;border-radius:3px;background:var(--surface-2);padding:2px 4px;font-size:12px;font-weight:400;color:var(--dim)">剑路【' + tech.style + '】</span></p>' +
       (equipped ? '<span style="flex-shrink:0;border-radius:3px;background:var(--accent);padding:2px 6px;font-size:12px;color:#fff">主修中</span>' : '') + '</div>' +
-      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">' + tech.desc + '</p>';
+      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">' + tech.desc + '</p>' +
+      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">伤害 ×' + tech.dmg + ' · 暴击 +' + tech.crit + ' · 格挡 +' + tech.block + (lvl ? ' · 当前 ' + lvl + ' 层，伤害 ×' + (tech.dmg * (1 + (lvl - 1) * 0.06)).toFixed(2) : '') + '</p>';
     if (lvl) {
       h += '<div style="margin-top:.5rem;display:flex;gap:.5rem">';
       if (!equipped) h += '<button type="button" data-equip="' + tech.id + '" class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto">改修此剑</button>';
@@ -682,25 +688,38 @@ var BANNERS = {
   wild: { src: "./assets/images/banner-wild.webp", alt: "水墨画：剑客背影走在山道上，瀑布与群山在前" },
   tomb: { src: "./assets/images/banner-tomb.webp", alt: "水墨画：荒山上插满断剑残锋的剑冢，乌鸦盘旋" }
 };
-function outcomeDeltas(o) {
-  var d = [];
-  var sgn = function (n) { return n > 0 ? "+" + n : "" + n; };
-  if (o.hp) d.push("气血 " + sgn(o.hp));
-  if (o.silver) d.push("银两 " + sgn(o.silver > 0 ? Math.round(o.silver * fate.silverMult) : o.silver));
-  if (o.fame) d.push("名声 " + sgn(o.fame > 0 ? Math.round(o.fame * fate.fameMult) : o.fame));
-  if (o.swordProg) d.push("剑术修为 +" + o.swordProg);
-  if (o.body) d.push("身法 +" + o.body + "（永久）");
-  if (o.insight) d.push("悟性 +" + o.insight + "（永久）");
-  if (o.maxHp) d.push("气血上限 +" + o.maxHp);
-  if (o.pills) d.push("疗伤丹 " + sgn(o.pills));
-  if (o.karma) d.push("侠义 " + sgn(o.karma));
-  if (o.contrib) d.push("门派贡献 +" + o.contrib);
-  if (o.learnTech) d.push("习得《" + technique(o.learnTech).name + "》");
-  if (o.weaponUp) d.push("佩剑提升一阶");
-  if (o.joinSect) d.push("入" + sectName(o.joinSect));
-  if (o.intentUp) d.push("剑意或有精进");
-  d.push("体力 -10 · 一日");
-  return d;
+/* ================= v9.0：遭遇战预览（只给“必定开打”的按钮写胜算） =================
+   推测性调用 resolve：两次极端随机数下都稳定返回同一场战斗，才算必定开打；
+   看判定才可能开打的（虚张声势、劝阻之类），不写胜算，避免写错。
+   resolve 是纯计算，不改存档、不耗随机数种子以外的状态。 */
+function combatPreviewForChoice(ch, run) {
+  try {
+    var o0 = ch.resolve(run, luckBonus(), function () { return 0; });
+    var o1 = ch.resolve(run, luckBonus(), function () { return 0.999999; });
+    if (!o0 || !o1 || !o0.combat || !o1.combat) return null;
+    if (o0.combat.kind !== o1.combat.kind || o0.combat.tier !== o1.combat.tier) return null;
+    return o0.combat;
+  } catch (e) { return null; }
+}
+/* v9.0：事件收起后页面上的重弹 pill */
+function eventPillHtml() {
+  var ev = S.currentEvent;
+  if (!ev) return "";
+  return '<button type="button" id="ev-pill" class="ev-pill">↩ 奇遇待续 · ' + esc(ev.title) + '</button>';
+}
+function bindEventPill() {
+  var pill = document.getElementById("ev-pill");
+  if (pill) pill.addEventListener("click", function () {
+    S.eventMinimized = false;
+    S.screen = "event";
+    render();
+  });
+}
+function renderEventMinimized() {
+  var run = S.run;
+  if (!run || !S.currentEvent) { S.eventMinimized = false; S.screen = "main"; return render(); }
+  if (S.routePending && run.route) renderRoute(); else renderMain();
+  /* renderRoute/renderMain 在收起状态下会自己补 pill，这里不再重复加 */
 }
 
 function doSectTask() {
@@ -759,10 +778,14 @@ function renderRevenge() {
     names.forEach(function (name) {
       var tier = run.enemies[name] != null ? run.enemies[name] : rankIdx(run.fame);
       var isZhao = name.indexOf("赵横") >= 0;
+      var previewSpec = isZhao
+        ? { kind: "boss", tier: tier + 1, stakes: "deadly", bossRush: true, enemyName: name, enemyStyle: "重" }
+        : { kind: "duel", tier: tier + 1, stakes: "deadly", enemyName: name };
       h += '<div class="card-flat" style="padding:.75rem;display:flex;align-items:center;gap:.75rem">' +
         '<span class="action-tile" style="background:var(--accent)">仇</span>' +
         '<span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:600">' + esc(name) + '</span>' +
-        '<span style="display:block;font-size:12px;color:var(--dim)">段位约 ' + (tier + 1) + ' 段（复仇战 +1）· 生死战，败了本世止步华山之前</span></span>' +
+        '<span style="display:block;font-size:12px;color:var(--dim)">段位约 ' + (tier + 1) + ' 段（复仇战 +1）· 生死战，败了本世止步华山之前</span>' +
+        '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--gold)">⚔ ' + esc(combatPreviewText(previewSpec, run)) + '</span></span>' +
         '<button type="button" data-revenge="' + esc(name) + '" class="btn-accent" style="width:auto;flex-shrink:0;min-height:2.75rem;padding:0 1rem;font-size:15px;font-weight:600">上门了结</button></div>';
     });
     h += '</div>';
@@ -963,6 +986,7 @@ function debugGateDone() {
 function chooseRoad(roadId) {
   var run = S.run;
   if (!run || run.road) return;
+  S.routeFeedback = null;
   var road = ROADS.filter(function (r) { return r.id === roadId; })[0] || ROADS[0];
   run.road = road.id;
   run.route = genRoute(run.chapter || 0, !!run.sectId, road.id);
@@ -1021,6 +1045,12 @@ function applyShortcutCost(kind) {
 function onRouteNode(nodeId) {
   var run = S.run;
   if (!run || !run.route || run.gatePhase || run.roadDone) return;
+  if (S.eventMinimized && S.currentEvent) {
+    S.chapterMsg = "先处理完待续的奇遇（点右下角「奇遇待续」），再走下一步。";
+    render();
+    return;
+  }
+  S.routeFeedback = null;
   var avail = run.route.edges[run.route.current] || [];
   if (avail.indexOf(nodeId) < 0) return;
   var node = findRouteNode(run.route, nodeId);
@@ -1080,6 +1110,9 @@ function renderRoute() {
     '</p></div>';
   if (S.chapterMsg) {
     h += '<p style="margin:.75rem 0 0;border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface);padding:.75rem;font-size:14px;line-height:1.7" role="status">' + esc(S.chapterMsg) + '</p>';
+  }
+  if (S.routeFeedback) {
+    h += '<p style="margin:.75rem 0 0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.6rem .75rem;font-size:13px;line-height:1.7" role="status">「' + esc(S.routeFeedback.label) + '」→ ' + (S.routeFeedback.deltas.length > 0 ? esc(S.routeFeedback.deltas.join(" · ")) : "无变化") + '</p>';
   }
   if (run.roadDone) {
     h += '<div class="card" style="margin-top:.75rem"><p class="font-cal" style="margin:0;text-align:center;font-size:22px;color:var(--gold)">✦ 八章尽过 · 华山论剑已开 ✦</p>' +
@@ -1166,11 +1199,13 @@ function renderRoute() {
         '<div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">';
       choices.forEach(function (c2, i) {
         var lockReason = c2.lock ? c2.lock(run) : null;
+        var preview = !lockReason ? combatPreviewForChoice(c2, run) : null;
         h += '<button type="button" class="choice-btn" data-rchoice="' + i + '"' + (lockReason ? " disabled" : "") + ' style="' + (lockReason ? "opacity:.45;" : "") + '">' +
           '<span style="font-size:16px;font-weight:600">' + esc(c2.label) + '</span>' +
           (lockReason
             ? '<span style="display:block;margin-top:2px;font-size:12px;color:var(--accent-ink)">条件不足：' + esc(lockReason) + '</span>'
             : (c2.hint ? '<span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">' + esc(c2.hint) + '</span>' : '')) +
+          (preview ? '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--gold)">⚔ ' + esc(combatPreviewText(preview, run)) + '</span>' : '') +
           '</button>';
       });
       h += '</div></div>';
@@ -1211,14 +1246,17 @@ function renderRoute() {
         consumeRouteStep(nodeId);
         var okc = applyOutcome(oc, false, -8);
         if (!okc) return;
+        S.routeFeedback = null;
         var nd0 = findRouteNode(S.run.route, nodeId);
         spec.title = nd0 ? (ROUTE_NODE_NAMES[nd0.type] || "路线遭遇") : "路线遭遇";
         startCombat(spec, "route");
         return;
       }
       consumeRouteStep(nodeId);
+      var before = snapshotRun(S.run);
       var ok = applyOutcome(outcome, true, -8);
       if (!ok) return;
+      S.routeFeedback = { label: choice.label, deltas: diffChips(before, S.run) };
       S.screen = "route";
       render();
     });
@@ -1246,20 +1284,30 @@ function renderRoute() {
     S.screen = "route";
     render();
   });
-  document.getElementById("route-back").addEventListener("click", function () { S.screen = "main"; render(); });
+  document.getElementById("route-back").addEventListener("click", function () { S.routeFeedback = null; S.screen = "main"; render(); });
   app.querySelectorAll("[data-road]").forEach(function (b) { b.addEventListener("click", function () { chooseRoad(b.getAttribute("data-road")); }); });
   app.querySelectorAll("[data-shortcut]").forEach(function (b) { b.addEventListener("click", function () { S.shortcutPicking = true; S.keepScroll = true; render(); }); });
   app.querySelectorAll("[data-shortcut-cancel]").forEach(function (b) { b.addEventListener("click", function () { S.shortcutPicking = false; render(); }); });
   app.querySelectorAll("[data-shortcut-cost]").forEach(function (b) { b.addEventListener("click", function () { applyShortcutCost(b.getAttribute("data-shortcut-cost")); }); });
   bindNotesDrawer();
+  if (S.eventMinimized && S.currentEvent) { app.insertAdjacentHTML("beforeend", eventPillHtml()); bindEventPill(); } /* v9.0：收起的奇遇在各屏都可重弹 */
 }
 
-/* ================= 事件界面 ================= */
+/* ================= 事件界面 =================
+   v9.0：事件改成盖在身后页面（路线图/主界面）之上的弹窗——
+   顶部拖动手柄可把弹窗拖开看身后路线，右上角 × 收起后页面右下角留一个
+   「奇遇待续」pill 点开重弹；收起期间路线节点点不动（先处理完奇遇）。
+   选完的反馈标签改成真实前后对比（diffChips），只显示真正变了的项。 */
 function renderEvent() {
   var ev = S.currentEvent;
   var run = S.run;
   if (!ev || !run) { S.screen = "main"; return render(); }
-  var h = '<section class="wrap" style="padding-top:1rem">' + chapterTabsHtml(run) + '<div style="margin-top:.75rem;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">';
+  if (S.eventMinimized) return renderEventMinimized();
+  if (S.routePending && run.route) renderRoute(); else renderMain();
+  var drag = S.eventDrag || { x: 0, y: 0 };
+  var h = '<div class="ev-overlay" id="ev-overlay"><div class="ev-backdrop"></div>' +
+    '<div class="ev-card" id="ev-card" style="transform:translate(' + drag.x + 'px,' + drag.y + 'px)">' +
+    '<div class="ev-drag" id="ev-drag"><span>⋮⋮ 按住拖动，可看身后</span><button type="button" id="ev-min" aria-label="收起奇遇">×</button></div>';
   if (ev.banner && BANNERS[ev.banner]) {
     h += '<img src="' + BANNERS[ev.banner].src + '" alt="' + esc(BANNERS[ev.banner].alt) + '" onerror="this.style.display=\'none\'" class="banner-in" style="height:9rem;width:100%;object-fit:cover;display:block" />';
   }
@@ -1287,18 +1335,59 @@ function renderEvent() {
       var lockReason = ch.lock ? ch.lock(run) : null;
       var picked = S.pickedChoice === ch.label;
       var disabled = !!lockReason || (S.pickedChoice !== null && !picked);
+      var preview = (!lockReason && !disabled) ? combatPreviewForChoice(ch, run) : null;
       h += '<button type="button" class="choice-btn" data-choice="' + i + '" aria-pressed="' + picked + '"' + (disabled ? " disabled" : "") +
         ' style="' + (picked ? "border-color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--surface-2));box-shadow:0 0 0 1px var(--accent);" : "") + (disabled ? "opacity:.45;" : "") + '">' +
         '<span style="font-size:16px;font-weight:600">' + (picked ? "✓ " : "") + esc(ch.label) + '</span>' +
         (lockReason
           ? '<span style="display:block;margin-top:2px;font-size:12px;color:var(--accent-ink)">条件不足：' + esc(lockReason) + '</span>'
           : (ch.hint ? '<span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">' + esc(ch.hint) + '</span>' : '')) +
+        (preview ? '<span style="display:block;margin-top:2px;font-size:12px;line-height:1.6;color:var(--gold)">⚔ ' + esc(combatPreviewText(preview, run)) + '</span>' : '') +
         '</button>';
     });
     h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;color:var(--dim)">江湖无悔——选定之后，不能回头。</p></div>';
   }
-  h += '</div></div></section>';
-  app.innerHTML = h;
+  h += '</div></div></div>';
+  app.insertAdjacentHTML("beforeend", h);
+
+  /* 收起与拖动：只认标题栏的拖动，弹窗里的按钮照常点 */
+  var card = document.getElementById("ev-card");
+  var dragHandle = document.getElementById("ev-drag");
+  var minBtn = document.getElementById("ev-min");
+  minBtn.addEventListener("click", function () {
+    S.eventMinimized = true;
+    S.eventDrag = null;
+    render();
+  });
+  dragHandle.addEventListener("pointerdown", function (e) {
+    if (e.target === minBtn || minBtn.contains(e.target)) return;
+    e.preventDefault();
+    var startX = e.clientX, startY = e.clientY;
+    var base = S.eventDrag || { x: 0, y: 0 };
+    var rect = card.getBoundingClientRect();
+    var minX = -(rect.width - 120), maxX = window.innerWidth - 120;
+    var minY = -300, maxY = Math.max(0, window.innerHeight - 200);
+    var cur = { x: base.x, y: base.y };
+    var moved = false;
+    function onMove(ev2) {
+      var dx = ev2.clientX - startX, dy = ev2.clientY - startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      moved = true;
+      cur.x = Math.max(minX, Math.min(maxX, base.x + dx));
+      cur.y = Math.max(minY, Math.min(maxY, base.y + dy));
+      card.style.transform = "translate(" + cur.x + "px," + cur.y + "px)";
+    }
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      if (moved) S.eventDrag = cur;
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+
   if (S.eventResult) {
     document.getElementById("ev-continue").addEventListener("click", function () {
       var er = S.eventResult;
@@ -1309,6 +1398,8 @@ function renderEvent() {
       S.eventResult = null;
       S.currentEvent = null;
       S.pickedChoice = null;
+      S.eventMinimized = false;
+      S.eventDrag = null;
       if (S.routePending) {
         /* 这场奇遇是路线上的一步：回路线图，步数照算 */
         consumeRouteStep(S.routePending);
@@ -1334,14 +1425,17 @@ function renderEvent() {
         spec.title = ev.title; /* v7：结算卡标题用奇遇名（前辈考较 / 师门问罪 / 溪边结友…） */
         S.currentEvent = null;
         S.pickedChoice = null;
+        S.eventMinimized = false;
+        S.eventDrag = null;
         var ok = applyOutcome(oc, false, -10);
         if (!ok) return;
         startCombat(spec, "event");
         return;
       }
+      var before = snapshotRun(S.run);
       var ok2 = applyOutcome(outcome, true, -10);
       if (!ok2) return; /* 这一世已结束 */
-      S.eventResult = { event: ev, outcome: outcome, deltas: outcomeDeltas(outcome) };
+      S.eventResult = { event: ev, outcome: outcome, deltas: diffChips(before, S.run) };
       S.keepScroll = true;
       render();
     });

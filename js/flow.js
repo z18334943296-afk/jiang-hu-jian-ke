@@ -20,6 +20,64 @@ function gainIntent(nr, notes) {
   }
 }
 
+/* ================= v9.0：即时反馈标签（只显示真实发生的变化） =================
+   snapshotRun 在一次选择生效前拍快照，diffChips 对比前后两份快照，
+   只列出真正变了的项——数值按实际到账算（含天命倍率、修为进阶、结交/结仇），
+   没变的项不出现，不编、不猜。 */
+function snapshotRun(r) {
+  if (!r) return null;
+  return {
+    hp: r.hp, maxHp: r.maxHp, stamina: r.stamina, silver: r.silver, fame: r.fame,
+    sword: r.sword, swordProg: r.swordProg, body: r.body, insight: r.insight,
+    pills: r.pills, karma: r.karma, intent: r.intent, sectId: r.sectId,
+    sectContrib: r.sectContrib, weaponIdx: r.weaponIdx, day: r.day,
+    techLevels: Object.assign({}, r.techLevels || {}),
+    enemies: Object.assign({}, r.enemies || {}),
+    allies: (r.allies || []).slice(),
+    bonds: Object.assign({}, r.bonds || {})
+  };
+}
+function diffChips(before, after) {
+  if (!before || !after) return [];
+  var d = [];
+  var sgn = function (n) { return n > 0 ? "+" + n : "" + n; };
+  if (after.hp !== before.hp) d.push("气血 " + sgn(after.hp - before.hp));
+  if (after.silver !== before.silver) d.push("银两 " + sgn(after.silver - before.silver));
+  if (after.fame !== before.fame) d.push("名声 " + sgn(after.fame - before.fame));
+  if (after.stamina !== before.stamina) d.push("体力 " + sgn(after.stamina - before.stamina));
+  if (after.day !== before.day) d.push("过 " + (after.day - before.day) + " 日");
+  var progDelta = (after.swordProg - before.swordProg) + (after.sword - before.sword) * 100;
+  if (after.sword !== before.sword) d.push("剑术 " + before.sword + " → " + after.sword);
+  if (progDelta > 0) d.push("剑术修为 +" + progDelta);
+  if (after.body !== before.body) d.push("身法 " + sgn(after.body - before.body) + "（永久）");
+  if (after.insight !== before.insight) d.push("悟性 " + sgn(after.insight - before.insight) + "（永久）");
+  if (after.maxHp !== before.maxHp) d.push("气血上限 " + sgn(after.maxHp - before.maxHp));
+  if (after.pills !== before.pills) d.push("疗伤丹 " + sgn(after.pills - before.pills));
+  if (after.karma !== before.karma) d.push("侠义 " + sgn(after.karma - before.karma));
+  if (after.intent !== before.intent) d.push("剑意 →「" + (INTENT_NAMES[after.intent] || "") + "」");
+  if (after.sectContrib !== before.sectContrib) d.push("门派贡献 " + sgn(after.sectContrib - before.sectContrib));
+  if (after.sectId !== before.sectId) {
+    if (after.sectId) d.push("入" + sectName(after.sectId));
+    else d.push("离开师门");
+  }
+  if (after.weaponIdx !== before.weaponIdx) d.push("佩剑 →「" + ((WEAPONS[after.weaponIdx] || {}).name || "宝剑") + "」");
+  Object.keys(after.techLevels || {}).forEach(function (id) {
+    if (!before.techLevels[id]) d.push("习得《" + technique(id).name + "》");
+    else if (after.techLevels[id] !== before.techLevels[id]) d.push("《" + technique(id).name + "》" + before.techLevels[id] + " 层 → " + after.techLevels[id] + " 层");
+  });
+  (after.allies || []).forEach(function (a) {
+    if (before.allies.indexOf(a) < 0) d.push("结交「" + a + "」");
+    else if ((after.bonds[a] || 0) > (before.bonds[a] || 0)) d.push("与「" + a + "」交情加深");
+  });
+  Object.keys(after.enemies || {}).forEach(function (e) {
+    if (before.enemies[e] === undefined) d.push("结下仇家「" + e + "」");
+  });
+  Object.keys(before.enemies || {}).forEach(function (e) {
+    if (after.enemies[e] === undefined) d.push("与「" + e + "」恩怨两清");
+  });
+  return d;
+}
+
 function endRun(finalRun, ending, cause, partial) {
   var epitaph = epitaphFor(finalRun, ending, cause);
   var gained = legacyFor(finalRun, ending);

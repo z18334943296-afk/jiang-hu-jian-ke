@@ -31,6 +31,10 @@ var S = {
   summaryNext: null,   /* v7：结算卡「继续」后要执行的跳转 */
   routeChoice: null,
   routePending: null,
+  routeFeedback: null, /* v9.0：路线节点选择后的即时反馈（真实变化 chips 文本），显示在路线屏 */
+  journeyFeedback: null, /* v9.0：押镖抉择后的即时反馈（真实变化），显示在镖路屏 */
+  eventMinimized: false, /* v9.0：事件弹窗是否已收起（收起后页面右下角 pill 重弹） */
+  eventDrag: null, /* v9.0：事件弹窗拖动偏移 {x, y}（不入存档） */
   gateEscort: false,
   gateTrain: false,
   freeTrain: false, /* v8.2：闭关练剑（八章走完后的自由练习），不验关 */

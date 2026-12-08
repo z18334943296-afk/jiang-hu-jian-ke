@@ -1,5 +1,105 @@
 "use strict";
 /* ================= 战斗（时机决斗） ================= */
+/* v9.0：出剑基础伤害（战斗内与胜算推演共用同一公式，改数值只改这里） */
+function playerBaseDmg(run, spec, enemyStyle) {
+  var tech = technique(run.equippedTech);
+  var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
+  var counter = counterInfo(tech.style, enemyStyle);
+  var b = (6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * (1 + run.intent * 0.08) * counter.mult;
+  if (run.talentId === "shenli") b *= 1.12;
+  if (run.originId === "hunter" && spec && (spec.kind === "bandit" || spec.kind === "guard")) b *= 1.15;
+  return b;
+}
+
+/* ================= v9.0：遭遇战预览（数值透明化） =================
+   敌方战力区间：按当前段位抽样 makeEnemy（真实生成函数）取气血/攻击的 min–max；
+   模拟胜算：用与战斗内相同的伤害/暴击/格挡/破防公式做 200 局蒙特卡洛推演，
+   假设玩家每次在随机位置点按（中等水平），不计疗伤丹与撤退。
+   这是按真实数值算出来的估算，不是拍脑袋的数，但也不是必胜保证——实战仍看玩家的手。 */
+function enemyStatRange(spec, run, bossIdx) {
+  var minHp = Infinity, maxHp = 0, minAtk = Infinity, maxAtk = 0;
+  for (var i = 0; i < 40; i++) {
+    var e = makeEnemy(spec.kind, spec.tier || 0, Math.random, bossIdx, spec.enemyName);
+    if (spec.enemyStyle) e.style = spec.enemyStyle;
+    var atk = Math.round(e.atk * fate.enemyAtkMult * 10) / 10;
+    if (e.hp < minHp) minHp = e.hp;
+    if (e.hp > maxHp) maxHp = e.hp;
+    if (atk < minAtk) minAtk = atk;
+    if (atk > maxAtk) maxAtk = atk;
+  }
+  return { minHp: minHp, maxHp: maxHp, minAtk: minAtk, maxAtk: maxAtk, fixed: minHp === maxHp && minAtk === maxAtk };
+}
+function estimateCombatOdds(spec, run, bossIdx) {
+  var TRIALS = 200;
+  var tech = technique(run.equippedTech);
+  var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
+  var critHalfBase = 3.4 + tech.crit + run.intent * 0.7;
+  var critHalf = critHalfBase / 2;
+  var hitHalf = critHalfBase + 7 + run.body * 0.15;
+  var wins = 0;
+  for (var t = 0; t < TRIALS; t++) {
+    var enemy = makeEnemy(spec.kind, spec.tier || 0, Math.random, bossIdx, spec.enemyName);
+    if (spec.enemyStyle) enemy.style = spec.enemyStyle;
+    enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
+    var counter = counterInfo(tech.style, enemy.style);
+    var base = playerBaseDmg(run, spec, enemy.style);
+    var pHp = run.hp, eHp = enemy.hp, guard = enemy.guardMax, exposed = false;
+    var won = false, alive = true;
+    for (var round = 0; round < 80 && alive && !won; round++) {
+      /* 玩家出剑：随机位置点按 */
+      var critCenter = 28 + Math.random() * 44;
+      var p = Math.random() * 100;
+      var dd = Math.abs(p - critCenter);
+      var mult, gDmg;
+      if (exposed) { mult = 2.1; gDmg = 10; exposed = false; }
+      else if (dd <= critHalf) { mult = 2.1; gDmg = 10; }
+      else if (dd <= hitHalf) { mult = 1; gDmg = 6; }
+      else { mult = 0.3; gDmg = 2; }
+      var dmg = Math.max(1, Math.round(base * mult * (0.9 + Math.random() * 0.2)));
+      eHp -= dmg;
+      if (eHp <= 0) { won = true; break; }
+      guard -= gDmg;
+      if (guard <= 0) { guard = enemy.guardMax; exposed = true; continue; } /* 破防：对方无力还手，下一剑必中 */
+      /* 对方还击：玩家随机位置格挡（变位对随机点按无影响，不另算） */
+      var rush = !!spec.bossRush && Math.random() < 0.35;
+      var bw = 13 + tech.block * 1.6 + run.body * 0.25 + (rush ? 7 : 0);
+      var blockStart = 40 + Math.random() * 24;
+      var tap = Math.random() * 100;
+      var taken = Math.round(enemy.atk * (counter.good === false ? 1.15 : 1) * (rush ? 1.7 : 1));
+      if (run.talentId === "tiebu") taken = Math.round(taken * 0.85);
+      if (tap >= blockStart && tap <= blockStart + bw) {
+        var center = blockStart + bw / 2;
+        if (Math.abs(tap - center) <= bw * 0.22) {
+          var chip = Math.max(1, Math.round(taken * 0.2));
+          var cdmg = Math.max(1, Math.round((6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * 0.45 * (rush ? 1.6 : 1)));
+          eHp -= cdmg;
+          if (rush) guard = Math.max(0, guard - Math.round(enemy.guardMax * 0.2));
+          pHp -= chip;
+          if (eHp <= 0) { won = true; break; }
+          if (pHp <= 0) alive = false;
+        } else {
+          pHp -= Math.max(1, Math.round(taken * 0.25));
+          if (pHp <= 0) alive = false;
+        }
+      } else {
+        pHp -= taken;
+        if (pHp <= 0) alive = false;
+      }
+    }
+    if (won) wins++;
+  }
+  return wins / TRIALS;
+}
+function combatPreviewText(spec, run, bossIdx) {
+  if (!spec || !run) return "";
+  var range = enemyStatRange(spec, run, bossIdx);
+  var rate = Math.round(estimateCombatOdds(spec, run, bossIdx) * 100 / 5) * 5; /* 估算值，取整到 5%，别装精确 */
+  var foe = range.fixed
+    ? "敌方气血 " + range.minHp + " · 攻击 " + range.minAtk
+    : "敌方气血约 " + range.minHp + "–" + range.maxHp + " · 攻击约 " + range.minAtk + "–" + range.maxAtk;
+  return foe + " · 模拟胜算约 " + rate + "%（200 局推演，未计疗伤丹与撤退）";
+}
+
 function renderCombat() {
   var run = S.run, ctx = S.combat;
   if (!run || !ctx) { S.screen = "main"; return render(); }
@@ -18,7 +118,7 @@ function renderCombat() {
     crits: 0, ended: false, defendDone: false, shifted: false,
     defendElapsed: 0, defendNote: "", shiftPlanned: false,
     guard: enemy.guardMax, feedback: null, exposed: false,
-    telegraph: firstRush, pendingRush: firstRush, rushTurn: false, defendCount: 0, busy: false
+    telegraph: firstRush, pendingRush: firstRush, rushTurn: false, defendCount: 0, busy: false, paused: false /* v9.0：暂停中 */
   };
   var critHalfBase = 3.4 + tech.crit + run.intent * 0.7;
   var critHalf = critHalfBase / 2; /* v6.1：金色完美区宽度减半，金不好打了 */
@@ -64,6 +164,7 @@ function renderCombat() {
     '<div class="cb-subrow">' +
     '<button type="button" id="cb-pill" class="btn-sub">疗伤丹 ×' + st.pills + '</button>' +
     (ctx.source !== "tournament" ? '<button type="button" id="cb-flee" class="btn-sub">撤退（看身法）</button>' : '') +
+    '<button type="button" id="cb-pause" class="btn-sub">⏸ 暂停</button>' +
     '</div>' +
     '</div></div>' +
     '<div class="notes-overlay" id="cb-drawer-overlay" style="display:none"></div>' +
@@ -73,6 +174,17 @@ function renderCombat() {
     '<button type="button" id="cb-drawer-close" class="btn-ghost" style="width:auto;min-height:2.25rem;padding:0 .8rem;font-size:13px">关闭</button></div>' +
     '<div id="cb-drawer-body" style="margin-top:.5rem"></div>' +
     '</aside>' +
+    /* v9.0：暂停菜单——针停住，继续/复制反馈报告；没有后端，不假装能直发 */
+    '<div id="cb-pause-overlay" class="cb-pause-overlay" style="display:none" role="dialog" aria-label="暂停菜单">' +
+    '<div class="card cb-pause-card">' +
+    '<h3 class="font-cal" style="margin:0;font-size:24px">暂停</h3>' +
+    '<p id="cb-pause-state" style="margin:.5rem 0 0;font-size:13px;line-height:1.7;color:var(--dim)"></p>' +
+    '<p style="margin:.5rem 0 0;font-size:13px;line-height:1.7">没有后端，反馈不会直接发出去。点「复制反馈报告」，会把一份预填报告（版本号、当前屏、关键状态）复制到剪贴板，你再粘贴发给作者。</p>' +
+    '<textarea id="cb-report" readonly rows="9" style="margin-top:.5rem;width:100%;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);padding:.5rem;font-size:12px;line-height:1.6;color:var(--text);font-family:inherit;resize:vertical"></textarea>' +
+    '<button type="button" id="cb-copy-report" class="btn-accent" style="margin-top:.5rem;min-height:3rem;font-size:16px;font-weight:600">复制反馈报告</button>' +
+    '<p id="cb-copy-msg" style="margin:.375rem 0 0;text-align:center;font-size:12px;color:var(--dim)" role="status"></p>' +
+    '<button type="button" id="cb-resume" class="btn-ghost" style="margin-top:.5rem;min-height:3rem;font-size:16px;font-weight:600">继续战斗</button>' +
+    '</div></div>' +
     '</section>';
   app.innerHTML = h;
 
@@ -99,7 +211,7 @@ function renderCombat() {
     var s = '<p style="margin:0;font-size:13px;line-height:1.8">' + esc(counter.label) + '</p>' +
       '<ul style="margin:.5rem 0 0;padding:0;list-style:none;font-size:14px;line-height:1.9">' +
       '<li>主修《' + esc(tech.name) + '》· ' + techDmgMult(run).toFixed(2) + ' 倍伤害</li>' +
-      '<li>佩' + esc(weapon.name) + '</li>' +
+      '<li>佩' + esc(weapon.name) + '（伤害 ×' + weapon.dmg + '）· 出剑基础 ×' + (weapon.dmg * techDmgMult(run) * (1 + run.intent * 0.08)).toFixed(2) + '（剑×法×意，克制另算）</li>' +
       '<li>剑意「' + esc(INTENT_NAMES[run.intent] || "") + '」</li>' +
       (tDef ? '<li>天赋「' + esc(tDef.name) + '」</li>' : '') +
       '<li>疗伤丹 ×' + st.pills + '（回血 ' + Math.round(pillHealPct * 100) + '%）</li>' +
@@ -178,10 +290,10 @@ function renderCombat() {
       exposedEl.style.display = "";
       exposedEl.textContent = "✦ 破防之机：" + enemy.name + "门户大开，下一剑必中破绽！";
     } else exposedEl.style.display = "none";
-    pillBtn.disabled = st.pills <= 0 || st.phase !== "attack" || st.pHp >= run.maxHp || st.busy || st.ended;
+    pillBtn.disabled = st.pills <= 0 || st.phase !== "attack" || st.pHp >= run.maxHp || st.busy || st.ended || st.paused;
     pillBtn.style.opacity = pillBtn.disabled ? ".4" : "1";
     if (fleeBtn) {
-      fleeBtn.disabled = st.phase !== "attack";
+      fleeBtn.disabled = st.phase !== "attack" || st.paused;
       fleeBtn.style.opacity = fleeBtn.disabled ? ".4" : "1";
     }
   }
@@ -227,38 +339,42 @@ function renderCombat() {
     fbEl.style.display = "none";
     dmgEl.style.display = "none";
   }
-  function startNeedle() {
-    stopNeedle();
-    if (st.ended || st.busy || st.feedback) return;
-    var speed = st.phase === "attack"
+  function needleSpeed() {
+    return st.phase === "attack"
       ? (run.equippedTech === "kuangfeng" ? 0.215 : 0.172) * (run.talentId === "jifeng" ? 0.85 : 1)
       : 100 / (enemy.speed * (st.rushTurn ? 1.18 : 1));
+  }
+  /* v9.0：针的每帧回调抽成独立函数——暂停续打时复用同一回调，不另起一套 */
+  function onNeedleFrame(p, dt) {
+    lastPos = p;
+    needleEl.style.left = "calc(" + p + "% - 1px)";
+    if (st.phase === "defend" && !st.feedback && !st.busy) {
+      st.defendElapsed += dt;
+      if (enemy.style === "诡" && st.shiftPlanned && p > 45 && !st.shifted && !st.defendDone && !st.ended) {
+        st.shifted = true;
+        st.blockStart = 28 + rng() * 42;
+        st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.3));
+        /* 变位后重新给满反应时间，并标明新位置在针的哪一侧、等针往哪走 */
+        st.defendElapsed = 0;
+        var newCenter = st.blockStart + blockWidth() / 2;
+        var side = newCenter < p ? "左" : "右";
+        st.defendNote = "⚠ 格挡区已变位——新位置在红针的" + side + "侧。别慌：红针会左右往返走，等它走到新绿区再点格挡，" + side + "边一样防得住。这一招的反应时间已重新给满。";
+        setMsg("对方剑路诡谲——格挡区变位了！新位置在针的" + side + "侧（上方有预警）。他强行变位，架势已乱（架势 -30%）；针会往返走回来，看清再挡！");
+        paintAll();
+      }
+      /* 防御时限：针往返足够多趟还没挡，才算没来得及（变位后从变位时刻重新计时） */
+      var defendWindow = enemy.speed * (st.rushTurn ? 2.8 : 2.5);
+      if (st.defendElapsed > defendWindow) resolveDefend(null);
+    }
+  }
+  function startNeedle() {
+    stopNeedle();
+    if (st.ended || st.busy || st.feedback || st.paused) return; /* v9.0：暂停中不启动——续打由 closePause 负责 */
     /* v7.2：防御针改左右往返（pingpong）——以前是单向扫过，格挡区一旦变位到针身后
        就再也够不着，只能往右追、往左防不住。现在针左右都走，绿区在哪边都能等到。 */
-    needle = trackAnim(makeNeedle(speed, "pingpong"));
+    needle = trackAnim(makeNeedle(needleSpeed(), "pingpong"));
     if (st.phase === "defend") st.defendElapsed = 0;
-    needle.start(function (p, dt) {
-      lastPos = p;
-      needleEl.style.left = "calc(" + p + "% - 1px)";
-      if (st.phase === "defend" && !st.feedback && !st.busy) {
-        st.defendElapsed += dt;
-        if (enemy.style === "诡" && st.shiftPlanned && p > 45 && !st.shifted && !st.defendDone && !st.ended) {
-          st.shifted = true;
-          st.blockStart = 28 + rng() * 42;
-          st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.3));
-          /* 变位后重新给满反应时间，并标明新位置在针的哪一侧、等针往哪走 */
-          st.defendElapsed = 0;
-          var newCenter = st.blockStart + blockWidth() / 2;
-          var side = newCenter < p ? "左" : "右";
-          st.defendNote = "⚠ 格挡区已变位——新位置在红针的" + side + "侧。别慌：红针会左右往返走，等它走到新绿区再点格挡，" + side + "边一样防得住。这一招的反应时间已重新给满。";
-          setMsg("对方剑路诡谲——格挡区变位了！新位置在针的" + side + "侧（上方有预警）。他强行变位，架势已乱（架势 -30%）；针会往返走回来，看清再挡！");
-          paintAll();
-        }
-        /* 防御时限：针往返足够多趟还没挡，才算没来得及（变位后从变位时刻重新计时） */
-        var defendWindow = enemy.speed * (st.rushTurn ? 2.8 : 2.5);
-        if (st.defendElapsed > defendWindow) resolveDefend(null);
-      }
-    });
+    needle.start(onNeedleFrame);
   }
   function finish(type, text) {
     if (st.ended) return;
@@ -290,6 +406,7 @@ function renderCombat() {
     st.defendDone = false;
     st.shifted = false;
     st.defendNote = "";
+    st.defendElapsed = 0; /* v9.0：进防御就从 0 计时——暂停期间 beginDefend 在后台跑完也不留旧值 */
     st.rushTurn = st.pendingRush;
     st.pendingRush = false;
     st.defendCount += 1;
@@ -297,14 +414,9 @@ function renderCombat() {
     paintAll();
     startNeedle();
   }
-  function baseDmg() {
-    var b = (6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * (1 + run.intent * 0.08) * counter.mult;
-    if (run.talentId === "shenli") b *= 1.12;
-    if (run.originId === "hunter" && (spec.kind === "bandit" || spec.kind === "guard")) b *= 1.15;
-    return b;
-  }
+  function baseDmg() { return playerBaseDmg(run, spec, enemy.style); }
   function strike() {
-    if (st.phase !== "attack" || st.ended || st.busy) return;
+    if (st.phase !== "attack" || st.ended || st.busy || st.paused) return;
     st.busy = true;
     var p = lastPos;
     stopNeedle();
@@ -361,7 +473,7 @@ function renderCombat() {
     }, 560);
   }
   function resolveDefend(tapPos) {
-    if (st.phase !== "defend" || st.defendDone || st.ended || st.busy) return;
+    if (st.phase !== "defend" || st.defendDone || st.ended || st.busy || st.paused) return;
     st.defendDone = true;
     st.busy = true;
     stopNeedle();
@@ -436,7 +548,7 @@ function renderCombat() {
     else resolveDefend(lastPos);
   });
   pillBtn.addEventListener("click", function () {
-    if (st.phase !== "attack" || st.pills <= 0 || st.pHp >= run.maxHp || st.ended || st.busy) return;
+    if (st.phase !== "attack" || st.pills <= 0 || st.pHp >= run.maxHp || st.ended || st.busy || st.paused) return;
     hideFeedback();
     var heal = Math.min(Math.round(run.maxHp * pillHealPct), run.maxHp - st.pHp);
     st.pHp = Math.min(run.maxHp, st.pHp + heal);
@@ -447,7 +559,7 @@ function renderCombat() {
     beginDefend();
   });
   if (fleeBtn) fleeBtn.addEventListener("click", function () {
-    if (st.phase !== "attack" || st.ended || st.busy) return;
+    if (st.phase !== "attack" || st.ended || st.busy || st.paused) return;
     var fleeChance = 0.45 + run.body * 0.02 + (run.originId === "street" ? 0.25 : 0) + (run.talentId === "qingshen" ? 0.2 : 0);
     if (rng() < fleeChance) { finish("fled", "你虚晃一剑，抽身退走。"); return; }
     hideFeedback();
@@ -460,6 +572,79 @@ function renderCombat() {
     SFX.hurt(); /* v8.7：撤退失败挨打音效（致命则由 finish 响败音，不重复） */
     setMsg("没跑掉，还挨了一记（-" + taken + "）！对方再度扑来——格挡！");
     beginDefend();
+  });
+
+  /* ================= v9.0：暂停菜单 + 复制反馈报告 =================
+     暂停只停针：stopNeedle 停住动画，startNeedle 在暂停中直接返回（560ms 延时里
+     的 beginDefend/nextRound 也一样），所以暂停期间流程不会偷跑；续打时用保存的
+     针位置/方向/防御已耗时间原样恢复。反馈没有后端：只复制预填报告，不直发；
+     复制失败给提示，报告文本框可手动长按复制。 */
+  var pauseOverlay = document.getElementById("cb-pause-overlay");
+  var pauseSaved = null;
+  function feedbackReportText() {
+    return [
+      "【江湖剑客】反馈报告（复制版，未直接发送）",
+      "版本：" + GAME_VERSION,
+      "当前屏：战斗（" + (st.phase === "attack" ? "出剑" : "格挡") + " · 第 " + (st.round + 1) + " 回合）",
+      "对手：" + enemy.name + "（" + stakesLabel + "）· 气血 " + Math.max(0, st.eHp) + " / " + enemy.maxHp + " · 架势 " + Math.max(0, st.guard) + " / " + enemy.guardMax,
+      "我方：" + run.name + " · 气血 " + Math.max(0, st.pHp) + " / " + run.maxHp + " · 疗伤丹 ×" + st.pills,
+      "角色：第 " + run.day + " 日 · 第 " + ((run.chapter || 0) + 1) + " 章「" + ((CHAPTERS[run.chapter || 0] || {}).name || "") + "」· 名声 " + run.fame + " · 银两 " + run.silver + " 两 · 剑术 " + run.sword + " · 主修《" + tech.name + "》",
+      "今日天命：" + fate.name,
+      "（请把这份报告粘贴给作者，并补充你遇到的问题）"
+    ].join("\n");
+  }
+  function openPause() {
+    if (st.ended || st.paused) return;
+    stopNeedle();
+    pauseSaved = { pos: lastPos, dir: needle ? needle.dir : 1, defendElapsed: st.defendElapsed, phase: st.phase };
+    st.paused = true;
+    document.getElementById("cb-pause-state").textContent = "对手「" + enemy.name + "」（" + stakesLabel + "）· 第 " + (st.round + 1) + " 回合 · " + (st.phase === "attack" ? "轮到你出剑" : "对方出招，等你格挡") + "——针已停住，回来继续打。";
+    document.getElementById("cb-report").value = feedbackReportText();
+    document.getElementById("cb-copy-msg").textContent = "";
+    document.getElementById("cb-copy-report").textContent = "复制反馈报告";
+    pauseOverlay.style.display = "";
+    mainBtn.disabled = true; /* v9.0：暂停时出剑/格挡也灰掉，只留菜单里的按钮 */
+    paintAll();
+  }
+  function closePause() {
+    if (!st.paused) return;
+    pauseOverlay.style.display = "none";
+    st.paused = false;
+    var saved = pauseSaved || { pos: lastPos, dir: 1, defendElapsed: 0, phase: st.phase };
+    pauseSaved = null;
+    needle = trackAnim(makeNeedle(needleSpeed(), "pingpong"));
+    needle.pos = saved.pos;
+    needle.dir = saved.dir;
+    needle.start(onNeedleFrame);
+    if (st.phase === "defend") st.defendElapsed = (saved.phase === "defend") ? saved.defendElapsed : 0; /* 暂停期间阶段没变才恢复已耗时间；阶段变了（后台切到防御）就从 0 计，不扣玩家时间 */
+    mainBtn.disabled = false;
+    paintAll();
+  }
+  document.getElementById("cb-pause").addEventListener("click", openPause);
+  document.getElementById("cb-resume").addEventListener("click", closePause);
+  document.getElementById("cb-copy-report").addEventListener("click", function () {
+    var reportEl = document.getElementById("cb-report");
+    var msgEl = document.getElementById("cb-copy-msg");
+    var btnEl = document.getElementById("cb-copy-report");
+    var text = reportEl.value;
+    function done(ok) {
+      if (ok) {
+        msgEl.textContent = "已复制 ✓ 去粘贴给作者吧。";
+        btnEl.textContent = "已复制 ✓";
+      } else {
+        msgEl.textContent = "复制失败——请长按选中上方文本，手动复制。";
+        btnEl.textContent = "复制失败，手动复制上方文本";
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () {
+        reportEl.select();
+        try { done(document.execCommand("copy")); } catch (e) { done(false); }
+      });
+    } else {
+      reportEl.select();
+      try { done(document.execCommand("copy")); } catch (e) { done(false); }
+    }
   });
 
   paintAll();

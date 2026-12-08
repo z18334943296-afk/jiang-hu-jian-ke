@@ -40,7 +40,7 @@ function journeyChips(j) {
     '<span style="border:1px solid var(--border);border-radius:999px;background:var(--surface-2);padding:2px .6rem;font-size:13px">后续单段拦截 ' + Math.round(journeyAmbushChance(escortTierDef(j.tierId), j.riskPlus) * 100) + '%</span>' +
     '<span style="border:1px solid var(--border);border-radius:999px;background:var(--surface-2);padding:2px .6rem;font-size:13px">第 <b>' + Math.min(j.seg, j.segs) + ' / ' + j.segs + ' 段</b></span></div>';
 }
-function journeyNextSegment(note) {
+function journeyNextSegment(note, feedback) {
   var j = S.escortJourney;
   if (!j) { S.screen = "main"; render(); return; }
   j.departed = true; /* 走完一段 / 见过抉择 / 打过一场：再取消就是途中弃镖，不再退体力 */
@@ -49,9 +49,29 @@ function journeyNextSegment(note) {
   j.choiceType = "";
   j.ambushKind = "";
   if (note) j.msg = note;
+  S.journeyFeedback = feedback || null; /* v9.0：抉择后的即时反馈（真实变化），无抉择时清空 */
   S.screen = "escort";
   saveSoon();
   render();
+}
+/* v9.0：押镖抉择前拍快照，抉择后对比——只显示真正变了的镖银/货物/银两/气血/名声/日子 */
+function journeyBefore() {
+  var jj = S.escortJourney, rr = S.run;
+  if (!jj || !rr) return null;
+  return { pay: jj.pay, cargo: jj.cargo, silver: rr.silver, hp: rr.hp, fame: rr.fame, day: rr.day };
+}
+function journeyDeltaText(before) {
+  var jj = S.escortJourney, rr = S.run;
+  if (!jj || !rr || !before) return "无变化";
+  var parts = [];
+  var sgn = function (n) { return n > 0 ? "+" + n : "" + n; };
+  if (jj.pay !== before.pay) parts.push("镖银 " + sgn(jj.pay - before.pay) + " 两");
+  if (jj.cargo !== before.cargo) parts.push("货物完好 " + sgn(jj.cargo - before.cargo) + "%");
+  if (rr.silver !== before.silver) parts.push("银两 " + sgn(rr.silver - before.silver));
+  if (rr.hp !== before.hp) parts.push("气血 " + sgn(rr.hp - before.hp));
+  if (rr.fame !== before.fame) parts.push("名声 " + sgn(rr.fame - before.fame));
+  if (rr.day !== before.day) parts.push("过 " + (rr.day - before.day) + " 日");
+  return parts.length > 0 ? parts.join(" · ") : "无变化";
 }
 function advanceJourneyAfterFight() {
   var j = S.escortJourney;
@@ -250,6 +270,7 @@ function resolveJourneyChoice(idx) {
   if (!opt) return;
   if (opt.lock && opt.lock(run)) return;
   if (j.choiceType === "toll" && idx === 0 && run.silver < Math.max(5, Math.round(j.pay * 0.2))) return; /* 买路钱不够，谈不成 */
+  var before = journeyBefore();
   if (opt.silver) {
     S.run = Object.assign({}, run, { silver: Math.max(0, run.silver + opt.silver) });
     run = S.run;
@@ -259,27 +280,27 @@ function resolveJourneyChoice(idx) {
   if (typeof res === "string" && res.indexOf("TOLL:") === 0) {
     var toll = Number(res.slice(5));
     S.run = Object.assign({}, S.run, { silver: Math.max(0, S.run.silver - toll) });
-    journeyNextSegment("你让出 " + toll + " 两买路钱。地头蛇掂了掂，挥手放行：「爷，爽快。下回还走这条道。」");
+    journeyNextSegment("你让出 " + toll + " 两买路钱。地头蛇掂了掂，挥手放行：「爷，爽快。下回还走这条道。」", journeyDeltaText(before));
     return;
   }
   if (res === "DAY1") {
     S.run = Object.assign({}, S.run, { day: S.run.day + 1, log: ["押镖途中遇山溪涨水，你在岸边扎营等了一日，水退才过。（本章限时照走）"].concat(S.run.log).slice(0, 40) });
-    journeyNextSegment("等了一日，水势退了，镖车稳稳过桥——耽误的这一日，算进本章限时里了。");
+    journeyNextSegment("等了一日，水势退了，镖车稳稳过桥——耽误的这一日，算进本章限时里了。", journeyDeltaText(before));
     return;
   }
   if (typeof res === "string" && res.indexOf("HURT:") === 0) {
     var dmgF = Number(res.slice(5));
     var nr2 = Object.assign({}, S.run, { hp: Math.max(1, S.run.hp - 10) });
     S.run = nr2;
-    journeyNextSegment("你牵着马蹚过齐腰深的水，腿上被水下石头划开一道口子（气血 -10）。清点货物——水浸了几箱，货物完好 -" + dmgF + "%。");
+    journeyNextSegment("你牵着马蹚过齐腰深的水，腿上被水下石头划开一道口子（气血 -10）。清点货物——水浸了几箱，货物完好 -" + dmgF + "%。", journeyDeltaText(before));
     return;
   }
   if (res === "FAMEOK") {
     S.run = Object.assign({}, S.run, { fame: S.run.fame + 2 });
-    journeyNextSegment("你报上名号，剑尖轻挑。几个汉子脸色大变，忙不迭搬开木栅：「不知是您老的镖，冲撞了！」（名声 +2）");
+    journeyNextSegment("你报上名号，剑尖轻挑。几个汉子脸色大变，忙不迭搬开木栅：「不知是您老的镖，冲撞了！」（名声 +2）", journeyDeltaText(before));
     return;
   }
-  journeyNextSegment(res || "你整了整行囊，继续赶路。");
+  journeyNextSegment(res || "你整了整行囊，继续赶路。", journeyDeltaText(before));
 }
 function resolveJourneyAmbush(idx) {
   var j = S.escortJourney;
@@ -292,16 +313,17 @@ function resolveJourneyAmbush(idx) {
   }
   /* 山贼：打 / 谈判买路 / 威慑 */
   if (idx === 0) { journeyBanditCombat(""); return; }
+  var beforeA = journeyBefore();
   if (idx === 1) {
     var toll = Math.max(5, Math.round(j.pay * 0.2));
     if (run.silver < toll) return;
     S.run = Object.assign({}, run, { silver: run.silver - toll });
-    journeyNextSegment("你让出 " + toll + " 两买路钱。为首的山贼掂了掂，咧嘴让开道：「爷，懂规矩。这趟镖，我们不动。」");
+    journeyNextSegment("你让出 " + toll + " 两买路钱。为首的山贼掂了掂，咧嘴让开道：「爷，懂规矩。这趟镖，我们不动。」", journeyDeltaText(beforeA));
     return;
   }
   if (rng() < 0.35 + run.fame / 600) {
     S.run = Object.assign({}, run, { fame: run.fame + 2 });
-    journeyNextSegment("你按剑报上名号。山贼们脸色大变，作鸟兽散——你的名号，如今在道上也算块招牌了。（名声 +2）");
+    journeyNextSegment("你按剑报上名号。山贼们脸色大变，作鸟兽散——你的名号，如今在道上也算块招牌了。（名声 +2）", journeyDeltaText(beforeA));
     return;
   }
   journeyBanditCombat("——虚张声势被识破了，山贼狞笑着围了上来！");
@@ -355,7 +377,8 @@ function renderEscort() {
   var h = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
     '<h2 class="font-cal" style="margin:0;font-size:24px">押镖上路 · ' + esc(j.tierName) + '</h2>' +
     journeyChips(j) +
-    '<p style="margin:.75rem 0 0;font-size:15px;line-height:1.7">' + esc(j.msg) + '</p>';
+    '<p style="margin:.75rem 0 0;font-size:15px;line-height:1.7">' + esc(j.msg) + '</p>' +
+    (S.journeyFeedback ? '<p style="margin:.5rem 0 0;font-size:13px;line-height:1.7;color:var(--dim)" role="status">变化：' + esc(S.journeyFeedback) + '</p>' : '');
   if (j.phase === "travel") {
     h += '<div style="position:relative;margin-top:1.25rem;height:1.5rem;overflow:hidden;border-radius:999px;background:rgba(0,0,0,.15)" aria-hidden="true">' +
       '<div id="esc-fill" style="height:100%;background:var(--gold);width:0%"></div>' +
@@ -384,8 +407,13 @@ function renderEscort() {
     });
     h += '</div></div>';
   } else if (j.phase === "ambush") {
+    var ambushTier = escortTierDef(j.tierId);
+    var ambushSpec = j.ambushKind === "elite"
+      ? { kind: "elite", tier: rankIdx(run.fame) + 3, stakes: "deadly", bossRush: true }
+      : { kind: "bandit", tier: Math.max(0, rankIdx(run.fame) + ambushTier.tierDelta), stakes: "normal" };
     h += '<div style="margin-top:1rem;border:1px solid var(--accent);border-radius:var(--radius);background:var(--surface-2);padding:1rem">' +
       '<p class="font-cal" style="margin:0;font-size:20px;color:var(--accent-ink)">' + (j.ambushKind === "elite" ? "成名高手劫道" : "山贼劫道") + '</p>' +
+      '<p style="margin:.5rem 0 0;font-size:12px;line-height:1.6;color:var(--gold)">⚔ ' + esc(combatPreviewText(ambushSpec, run)) + '</p>' +
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     if (j.ambushKind === "elite") {
       h += '<button type="button" class="choice-btn" data-jambush="0"><span style="font-size:16px;font-weight:600">拔剑，' + (gateMode(run) === "risky" ? "生死一战" : "迎战") + '</span><span style="display:block;margin-top:2px;font-size:12px;color:var(--dim)">成名高手不谈买卖——赢了继续送镖，' + (gateMode(run) === "risky" ? "输了就是死" : "前三章输了只赔货主、跌名声") + '</span></button>' +

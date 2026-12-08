@@ -28,25 +28,45 @@ function versusPortraitFor(spec, source, extra) {
   return null;
 }
 
+/* v9.0：对阵闪屏轮换机制小贴士——本游戏没有加载屏（首屏秒开是红线），
+   闪屏是开打前唯一等人看的等待画面：每 4 秒换一条真实机制提示，带计数，
+   让提示看得清、轮得动；离开闪屏即停，不留野定时器。 */
+var vsTipTimer = null;
 function renderVersus() {
   var v = S.versus;
   /* 防御：刷新后 S.versus 不存在（不入存档），不死屏，回主界面 / 开始屏 */
   if (!v || !v.portrait) { S.versus = null; S.screen = S.run ? "main" : "start"; return render(); }
+  if (vsTipTimer) { clearInterval(vsTipTimer); vsTipTimer = null; }
   var p = v.portrait;
+  var tipIdx = Math.floor(rng() * MECHANIC_TIPS.length);
   var h = '<section class="vs-shell"><div class="vs-inner">' +
     '<p class="vs-context">' + esc(p.context) + '</p>' +
     '<img class="vs-portrait" src="' + VERSUS_PORTRAITS[p.file] + '" alt="' + esc(p.name) + '立绘" onerror="this.style.display=\'none\'" />' +
     '<h2 class="font-cal vs-name">' + esc(p.name) + '</h2>' +
     (v.spec.intro ? '<p class="vs-quote">' + esc(v.spec.intro) + '</p>' : '') +
+    '<p class="vs-tip" id="vs-tip"><span class="vs-tip-tag">机制小贴士 <span id="vs-tip-n">' + (tipIdx + 1) + ' / ' + MECHANIC_TIPS.length + '</span></span><span id="vs-tip-text">' + esc(MECHANIC_TIPS[tipIdx]) + '</span></p>' +
     '<button type="button" id="vs-fight" class="btn-accent font-cal vs-fight">出剑迎战</button>' +
     '</div></section>';
   app.innerHTML = h;
+  vsTipTimer = setInterval(function () {
+    var textEl = document.getElementById("vs-tip-text");
+    var nEl = document.getElementById("vs-tip-n");
+    var tipEl = document.getElementById("vs-tip");
+    if (!textEl || !nEl || !tipEl) { clearInterval(vsTipTimer); vsTipTimer = null; return; }
+    tipIdx = (tipIdx + 1) % MECHANIC_TIPS.length;
+    textEl.textContent = MECHANIC_TIPS[tipIdx];
+    nEl.textContent = (tipIdx + 1) + " / " + MECHANIC_TIPS.length;
+    tipEl.classList.remove("slash-in");
+    void tipEl.offsetWidth;
+    tipEl.classList.add("slash-in");
+  }, 4000);
   document.getElementById("vs-fight").addEventListener("click", function () { enterVersusCombat(); });
 }
 
 function enterVersusCombat() {
   var v = S.versus;
   if (!v) { S.screen = S.run ? "main" : "start"; return render(); }
+  if (vsTipTimer) { clearInterval(vsTipTimer); vsTipTimer = null; }
   S.versus = null;
   SFX.click();
   startCombatNow(v.spec, v.source, v.extra);

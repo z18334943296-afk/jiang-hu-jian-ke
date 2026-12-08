@@ -248,6 +248,24 @@ box-shadow: 0 10px 15px -3px rgba(0,0,0,.3);
   .vs-name { background: rgba(29,26,20,.85); }
   .vs-quote { background: rgba(29,26,20,.92); }
 }
+/* ============ v9.0：事件弹窗（拖动/收起）+ 战斗暂停菜单 + 对阵小贴士 ============ */
+/* 事件弹窗：盖在身后页面之上，半透明底衬；卡片可拖，标题栏是拖动手柄 */
+.ev-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.ev-backdrop { position: absolute; inset: 0; background: rgba(20,14,6,.25); }
+.ev-card { position: relative; width: 100%; max-width: 36rem; max-height: 86vh; max-height: 86dvh; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 16px 40px rgba(0,0,0,.35); touch-action: pan-y; }
+.ev-drag { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px dashed var(--border); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 12px; color: var(--dim); }
+.ev-drag:active { cursor: grabbing; }
+.ev-drag button { flex-shrink: 0; width: 2rem; min-height: 2rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 16px; line-height: 1; }
+.ev-pill { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: 92vw; min-height: 3rem; border: 1px solid var(--gold); border-radius: 999px; background: var(--surface); color: var(--text); padding: .5rem 1.25rem; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 战斗暂停菜单：全屏遮罩 + 卡片；只复制报告，不直发 */
+.cb-pause-overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(20,14,6,.5); }
+.cb-pause-card { width: 100%; max-width: 30rem; max-height: 86vh; max-height: 86dvh; overflow-y: auto; }
+/* 对阵闪屏机制小贴士：引文下方，米色衬底，带计数 */
+.vs-tip { margin: .75rem 0 0; max-width: 32rem; font-size: 13px; line-height: 1.7; text-align: left; background: rgba(244,237,218,.92); border-radius: var(--radius); padding: .6rem .9rem; }
+.vs-tip-tag { display: inline-block; margin-right: .5rem; border-radius: 999px; background: var(--gold); color: #fff; padding: 1px .6rem; font-size: 11px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+@media (prefers-color-scheme: dark) {
+  .vs-tip { background: rgba(29,26,20,.92); }
+}
 /* v8.9：章节题图上的版本徽章——图上金字对比不足，加米色衬底 */
 .ch-banner-ver { position: absolute; top: .5rem; right: .5rem; font-size: 12px; color: var(--gold); background: rgba(244,237,218,.85); border-radius: 999px; padding: 1px .5rem; }
 @media (prefers-color-scheme: dark) {
