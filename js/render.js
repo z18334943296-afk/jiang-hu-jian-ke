@@ -114,12 +114,12 @@ function bindLegacyPanel() {
   });
 }
 
-/* ================= v7.1：更新公告抽屉（右侧边缘竖签呼出） =================
-   公告不再占主界面：主界面只留版本徽章，点右边缘竖签才滑出抽屉，
+/* ================= v7.1：更新公告抽屉 =================
+   v9.3：右侧边缘竖签彻底去掉——入口改成开始页菜单里的「更新公告」按钮
+   （带「新」标记，点开一次后标记消失）；抽屉本身只在开始页呼出，
    内容精简为每版版本号＋每条一句话。 */
 function notesDrawerHtml() {
-  var h = '<button type="button" id="notes-tab" class="notes-tab" aria-label="打开更新公告">更新公告 · ' + GAME_VERSION + '</button>';
-  if (!S.showNotes) return h;
+  if (!S.showNotes) return "";
   var rows = VERSION_LOG.map(function (entry) {
     var items = entry.items.map(function (it) {
       return '<li style="margin:0 0 .25rem;font-size:13px;line-height:1.65">' + esc(it) + '</li>';
@@ -128,7 +128,7 @@ function notesDrawerHtml() {
       '<p style="margin:0"><span style="display:inline-block;border-radius:3px;background:var(--accent);color:#fff;padding:1px 8px;font-size:13px;font-weight:700;letter-spacing:.06em">' + esc(entry.v) + '</span>' + (entry.v === GAME_VERSION ? '<span style="margin-left:.4rem;font-size:11px;color:var(--dim)">当前版本</span>' : '') + '</p>' +
       '<ul style="margin:.4rem 0 0;padding-left:1.1rem">' + items + '</ul></div>';
   }).join("");
-  h += '<div class="notes-overlay" id="notes-overlay"></div>' +
+  var h = '<div class="notes-overlay" id="notes-overlay"></div>' +
     '<aside class="notes-drawer" role="dialog" aria-label="更新公告">' +
     '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
     '<h3 class="font-cal" style="margin:0;font-size:24px">更新公告</h3>' +
@@ -139,8 +139,9 @@ function notesDrawerHtml() {
   return h;
 }
 function bindNotesDrawer() {
-  var tab = document.getElementById("notes-tab");
-  if (tab) tab.addEventListener("click", function () { S.showNotes = true; S.keepScroll = true; render(); });
+  /* v9.3：入口是开始页菜单里的 #btn-notes；点开即记为已读（「新」标记消失），写回存档 */
+  var btn = document.getElementById("btn-notes");
+  if (btn) btn.addEventListener("click", function () { S.meta.notesSeen = GAME_VERSION; saveSoon(); S.showNotes = true; S.keepScroll = true; render(); });
   var close = document.getElementById("notes-close");
   if (close) close.addEventListener("click", function () { S.showNotes = false; S.keepScroll = true; render(); });
   var ov = document.getElementById("notes-overlay");
@@ -178,52 +179,57 @@ function bindAudioSettings(prefix) {
 
 function renderStart() {
   var run = S.run, meta = S.meta;
-  /* v9.2：开始页重排版——主横幅更舒展、标题加印章、版本徽章收进右上角；功能与 id 一律不变 */
-  var h = '<main class="st-shell">';
-  h += '<div class="st-hero">' +
-    '<img class="st-hero-img" src="./assets/images/start-hero.webp" alt="水墨画：一位剑客立于竹林山巅，远望群山" onerror="this.style.display=\'none\'" />' +
-    '<p class="st-ver">' + GAME_VERSION + '</p>' +
-    '<div class="st-hero-fade">' +
-    '<div class="st-title-row"><h1 class="font-cal st-title">江湖剑客</h1><span class="st-seal" aria-hidden="true">剑</span></div>' +
-    '<p class="st-tagline">仗剑走天涯，一局一江湖。死了不怕——传承还在，下一世再来。</p></div></div>';
-  h += '<div class="st-body">';
-  h += '<p class="st-fate"><span class="st-fate-chip font-cal">天命</span><b>今日天命 · ' + esc(fate.name) + '</b><span style="color:var(--dim)">——' + esc(fate.desc) + '</span></p>';
+  /* v9.3：开始页改 C 版——全幅水墨底 + 左侧竖排菜单；功能与 id 一律不变，右侧竖签彻底去掉 */
+  var notesNew = meta.notesSeen !== GAME_VERSION;
+  var h = '<main class="stc-stage">';
+  h += '<img class="stc-bg" src="./assets/images/start-hero.webp" alt="水墨画：一位剑客立于竹林山巅，远望群山" onerror="this.style.display=\'none\'" />';
+  h += '<div class="stc-shade" aria-hidden="true"></div>';
+  h += '<div class="stc-content">';
+  h += '<div class="stc-toprow"><span></span><p class="stc-ver">' + GAME_VERSION + '</p></div>';
+  h += '<div class="stc-title-block">' +
+    '<h1 class="font-cal stc-title">江湖剑客<span class="stc-seal" aria-hidden="true">剑</span></h1>' +
+    '<p class="stc-tagline">仗剑走天涯，一局一江湖。死了不怕——传承还在，下一世再来。</p>' +
+    '<p class="stc-fate"><span class="stc-fate-chip font-cal">天命</span><b>今日天命 · ' + esc(fate.name) + '</b><span>——' + esc(fate.desc) + '</span></p>';
   if (meta.titles.indexOf("天下第一") >= 0) {
-    h += '<p class="font-cal st-first">✦ 曾登顶华山 · 天下第一 ✦</p>';
+    h += '<p class="font-cal stc-first">✦ 曾登顶华山 · 天下第一 ✦</p>';
   }
-  if (run) {
-    h += '<button type="button" id="btn-continue" class="btn-accent font-cal" style="min-height:3.75rem;font-size:24px;letter-spacing:.2em">继续闯荡 · ' + esc(run.name) + '</button>';
-    h += '<p class="st-runline">「' + esc(rankTitle(run.fame)) + '」· 第 ' + run.day + ' 日 · 名声 ' + run.fame + '</p>';
-    h += '<button type="button" id="btn-restart" data-confirm="再点一次确认：当前这一世将结束" class="btn-plain st-restart">另起一世（覆盖当前存档）</button>';
-  } else {
-    h += '<button type="button" id="btn-start" class="btn-accent font-cal" style="min-height:3.75rem;font-size:24px;letter-spacing:.4em;text-indent:.4em">踏 入 江 湖</button>';
-  }
-  h += '<p class="st-note">进度保存在这台设备的浏览器里，同一台设备下次打开能接着玩；换设备或清缓存会丢失。</p>';
-  /* v9.2：传承与设置收进同一组，细线分隔；v7.1 的版本卡早已撤下，开始页只留版本徽章 */
-  h += '<div class="st-group"><p class="font-cal st-group-label">传 承 · 设 置</p>';
-  h += '<button type="button" id="btn-legacy" class="btn-ghost" style="min-height:2.75rem;font-size:14px">传承阁（传承点 ' + meta.legacy + '）</button>';
-  h += audioSettingsRowHtml("start"); /* v8.7：音效设置入口（开始屏） */
-  if (S.showLegacy) h += legacyPanelHtml();
   h += '</div>';
-  /* 历代剑客 */
-  h += '<div class="st-group"><div class="card st-chronicle"><h3 class="font-cal" style="margin:0;font-size:24px">历代剑客</h3>';
-  if (S.chronicle.length > 0) {
-    h += '<ul style="margin:.5rem 0 0;padding:0;list-style:none">';
-    S.chronicle.forEach(function (e) {
-      h += '<li style="border-bottom:1px dashed var(--border);padding-bottom:.5rem;margin-bottom:.75rem">' +
-        '<p style="margin:0;font-size:14px"><b>' + esc(e.heroName) + '</b><span style="margin-left:.5rem;border-radius:3px;background:var(--surface-2);padding:2px 6px;font-size:12px;color:var(--gold)">' + esc(e.ending) + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--dim)">「' + esc(e.rankTitle) + '」· 闯荡 ' + e.days + ' 日</span></p>' +
-        '<p style="margin:.25rem 0 0;white-space:pre-line;font-size:12px;line-height:1.6;color:var(--dim)">' + esc(e.epitaph) + '</p></li>';
-    });
-    h += '</ul>';
+  h += '<nav class="stc-menu" aria-label="主菜单">';
+  if (run) {
+    h += '<button type="button" id="btn-continue" class="stc-ghost font-cal">继续闯荡</button>';
+    h += '<p class="stc-runline">「' + esc(rankTitle(run.fame)) + '」· ' + esc(run.name) + ' · 第 ' + run.day + ' 日 · 名声 ' + run.fame + '</p>';
+    h += '<button type="button" id="btn-restart" data-confirm="再点一次确认：当前这一世将结束" class="stc-textbtn">另起一世（覆盖当前存档）</button>';
   } else {
-    h += '<p style="margin:.5rem 0 0;font-size:14px;color:var(--dim)">江湖谱上还是空白——你的第一世，还没开始。</p>';
+    h += '<button type="button" id="btn-start" class="stc-ghost font-cal">踏 入 江 湖</button>';
   }
-  h += '</div></div>';
-  h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" class="btn-plain st-wipe">抹除全部存档</button>';
-  h += '<p class="st-credits">背景音乐：Guzheng Morning · Antti Luode（CC BY 3.0，via Wikimedia Commons）</p>'; /* v8.8：BGM 授权小字（开始屏底部） */
-  h += '<p class="st-credits">部分美术由 AI 生成</p>'; /* v8.9：美工授权小字 */
-  h += '</div></main>';
+  h += '<p class="stc-note">进度保存在这台设备的浏览器里，同一台设备下次打开能接着玩；换设备或清缓存会丢失。</p>';
+  h += '<button type="button" id="btn-legacy" class="stc-menu-btn">传承阁<span class="stc-sub">传承点 ' + meta.legacy + '</span></button>';
+  if (S.showLegacy) h += '<div class="stc-panel">' + legacyPanelHtml() + '</div>';
+  h += '<button type="button" id="btn-chronicle" class="stc-menu-btn" aria-expanded="' + S.showChronicle + '">历代剑客<span class="stc-sub">' + (S.chronicle.length > 0 ? S.chronicle.length + ' 世' : '未开始') + '</span></button>';
+  if (S.showChronicle) {
+    h += '<div class="stc-panel"><div class="card"><h3 class="font-cal" style="margin:0;font-size:24px;border-bottom:1px solid var(--border);padding-bottom:.4rem">历代剑客</h3>';
+    if (S.chronicle.length > 0) {
+      h += '<ul style="margin:.5rem 0 0;padding:0;list-style:none">';
+      S.chronicle.forEach(function (e) {
+        h += '<li style="border-bottom:1px dashed var(--border);padding-bottom:.5rem;margin-bottom:.75rem">' +
+          '<p style="margin:0;font-size:14px"><b>' + esc(e.heroName) + '</b><span style="margin-left:.5rem;border-radius:3px;background:var(--surface-2);padding:2px 6px;font-size:12px;color:var(--gold)">' + esc(e.ending) + '</span><span style="margin-left:.5rem;font-size:12px;color:var(--dim)">「' + esc(e.rankTitle) + '」· 闯荡 ' + e.days + ' 日</span></p>' +
+          '<p style="margin:.25rem 0 0;white-space:pre-line;font-size:12px;line-height:1.6;color:var(--dim)">' + esc(e.epitaph) + '</p></li>';
+      });
+      h += '</ul>';
+    } else {
+      h += '<p style="margin:.5rem 0 0;font-size:14px;color:var(--dim)">江湖谱上还是空白——你的第一世，还没开始。</p>';
+    }
+    h += '</div></div>';
+  }
+  h += '<button type="button" id="btn-notes" class="stc-menu-btn">更新公告' + (notesNew ? '<span class="stc-new">新</span><span class="stc-dot" aria-hidden="true"></span>' : '') + '</button>';
+  h += '<button type="button" id="btn-settings" class="stc-menu-btn" aria-expanded="' + S.showSettings + '">设置<span class="stc-sub">' + audioMuteLabel() + ' · ' + audioVolLabel() + ' · ' + musicLabel() + '</span></button>';
+  if (S.showSettings) h += '<div class="stc-panel">' + audioSettingsRowHtml("start") + '</div>';
+  h += '<button type="button" id="btn-wipe" data-confirm="再点一次确认抹除（存档与传承点清空）" class="stc-textbtn stc-wipe">抹除全部存档</button>';
+  h += '</nav>';
+  h += '<p class="stc-foot">背景音乐：Guzheng Morning · Antti Luode（CC BY 3.0，via Wikimedia Commons）<br>部分美术由 AI 生成</p>'; /* v8.8：BGM 授权小字（开始屏底部） */
+  h += '</div>';
   h += notesDrawerHtml();
+  h += '</main>';
   app.innerHTML = h;
 
   var bc = document.getElementById("btn-continue");
@@ -233,10 +239,14 @@ function renderStart() {
   var br = document.getElementById("btn-restart");
   if (br) bindConfirm(br, function () { S.screen = "create"; render(); });
   document.getElementById("btn-legacy").addEventListener("click", function () { S.showLegacy = !S.showLegacy; render(); });
+  var bch = document.getElementById("btn-chronicle");
+  if (bch) bch.addEventListener("click", function () { S.showChronicle = !S.showChronicle; S.keepScroll = true; render(); });
+  var bst = document.getElementById("btn-settings");
+  if (bst) bst.addEventListener("click", function () { S.showSettings = !S.showSettings; S.keepScroll = true; render(); });
   bindAudioSettings("start"); /* v8.7：音效设置按钮接线 */
   bindConfirm(document.getElementById("btn-wipe"), function () {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    S.run = null; S.meta = defaultMeta(); S.chronicle = []; S.showLegacy = false;
+    S.run = null; S.meta = defaultMeta(); S.chronicle = []; S.showLegacy = false; S.showChronicle = false; S.showSettings = false;
     render();
   });
   bindLegacyPanel();
@@ -1228,7 +1238,7 @@ function renderRoute() {
   h += '<button type="button" id="route-back" class="btn-plain" style="margin-top:.75rem;min-height:2.5rem;font-size:12px">回主界面</button>';
   h += '<p style="margin:.25rem 0 0;text-align:center;font-size:12px;color:var(--dim)">本章门槛：' + gateProgressText(run) + ' · 版本 ' + GAME_VERSION + '</p>';
   h += '</main>';
-  h += notesDrawerHtml();
+  /* v9.3：更新公告抽屉只留开始页，路线屏不再挂（竖签已彻底去掉） */
   app.innerHTML = h;
   app.querySelectorAll("[data-node]").forEach(function (el) {
     el.addEventListener("click", function () { onRouteNode(el.getAttribute("data-node")); });
@@ -1290,7 +1300,6 @@ function renderRoute() {
   app.querySelectorAll("[data-shortcut]").forEach(function (b) { b.addEventListener("click", function () { S.shortcutPicking = true; S.keepScroll = true; render(); }); });
   app.querySelectorAll("[data-shortcut-cancel]").forEach(function (b) { b.addEventListener("click", function () { S.shortcutPicking = false; render(); }); });
   app.querySelectorAll("[data-shortcut-cost]").forEach(function (b) { b.addEventListener("click", function () { applyShortcutCost(b.getAttribute("data-shortcut-cost")); }); });
-  bindNotesDrawer();
   if (S.eventMinimized && S.currentEvent) { app.insertAdjacentHTML("beforeend", eventPillHtml()); bindEventPill(); } /* v9.0：收起的奇遇在各屏都可重弹 */
 }
 

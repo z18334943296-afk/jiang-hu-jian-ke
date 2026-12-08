@@ -16,6 +16,8 @@ var S = {
   copied: false,
   showLegacy: false,
   showNotes: false,
+  showChronicle: false, /* v9.3：开始页 C 版——历代剑客点开才展（不入存档） */
+  showSettings: false, /* v9.3：开始页 C 版——设置点开才展音效三按钮（不入存档） */
   createName: NAME_POOL[Math.floor(rng() * NAME_POOL.length)] || "顾长风",
   createOrigin: "village",
   createTalents: [],
