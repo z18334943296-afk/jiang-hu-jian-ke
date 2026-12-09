@@ -153,7 +153,7 @@ function deliverJourney() {
        这里不再提前置位——否则弹层中刷新会把招揽丢了。
        回关口行为不变（wasGate 时回路线图），本章限时结算不变。 */
     var nr2 = S.run;
-    if (nr2 && !nr2.sectId && !nr2.sectInviteOffered && nr2.fame >= 40 && nr2.karma > -20) {
+    if (nr2 && sectCanJoin(nr2,"huashan") && !nr2.sectInviteOffered && nr2.fame >= 40 && nr2.karma > -20) {
       var inv = EVENTS.find(function (e) { return e.id === "sect_invite"; });
       if (inv) {
         S.lastEventId = "sect_invite";

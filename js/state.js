@@ -98,6 +98,7 @@ function load() {
     var parsed = JSON.parse(raw);
     if (parsed && parsed.meta) {
       S.meta = Object.assign(defaultMeta(), parsed.meta);
+      normalizeTeamMeta(S.meta);
       if (Array.isArray(parsed.chronicle)) S.chronicle = parsed.chronicle;
       if (parsed.run && typeof parsed.run.name === "string") {
         var r = parsed.run;
@@ -121,7 +122,7 @@ function load() {
         if (typeof r.qingyuanPages !== "number") r.qingyuanPages = 0;
         if (!r.qingyuanPagesGot || typeof r.qingyuanPagesGot !== "object") r.qingyuanPagesGot = {};
         if (r.baishanFailedChapter === undefined) r.baishanFailedChapter = null;
-        S.run = r;
+        S.run = normalizeTeamRun(r);
       }
       /* v8.4：恢复天下第一篇进度（仅 run 还在且已走完八章时）；非法值丢弃，不崩、不死档 */
       if (parsed.epilogue && S.run && S.run.roadDone && typeof validateEpilogue === "function") {

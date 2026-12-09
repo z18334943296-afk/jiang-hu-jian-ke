@@ -1,0 +1,151 @@
+{
+  "seed": 20261209,
+  "N": 2000,
+  "model": "固定代理策略；三金40%，出剑金20%/黄65%/偏15%，格挡60%（核心占44%），不含真人操作差异；非实机通关率",
+  "scenarios": [
+    {
+      "name": "押镖型",
+      "completed": 63.6,
+      "inviteChapters": {
+        "1": 3,
+        "2": 1241,
+        "3": 521,
+        "4": 165,
+        "5": 14,
+        "未招揽": 56
+      },
+      "ranks": {
+        "1": {
+          "3": 10,
+          "4": 506,
+          "5": 547,
+          "6": 339,
+          "7": 112,
+          "8": 24
+        },
+        "2": {
+          "6": 14,
+          "7": 364,
+          "8": 516
+        },
+        "3": {
+          "8": 5
+        }
+      },
+      "learned": {
+        "basic": 100,
+        "qingyuan": 82.5,
+        "kuangfeng": 77.05,
+        "taiji": 0,
+        "emei": 0,
+        "luoying": 82.5,
+        "xueying": 0,
+        "dugu": 0.1,
+        "wanjian": 0
+      },
+      "contrib": {
+        "p25": 42,
+        "median": 98,
+        "p75": 140
+      },
+      "tourney": {
+        "entered": 14,
+        "champions": 13,
+        "conditionalChampionPct": 92.86
+      }
+    },
+    {
+      "name": "官道随机",
+      "completed": 59.55,
+      "inviteChapters": {
+        "1": 4,
+        "2": 1471,
+        "3": 387,
+        "4": 101,
+        "未招揽": 37
+      },
+      "ranks": {
+        "1": {
+          "3": 1,
+          "4": 164,
+          "5": 355,
+          "6": 359,
+          "7": 221,
+          "8": 164
+        },
+        "2": {
+          "7": 10,
+          "8": 148
+        }
+      },
+      "learned": {
+        "basic": 100,
+        "qingyuan": 82.45,
+        "kuangfeng": 63.35,
+        "taiji": 0,
+        "emei": 0,
+        "luoying": 82.4,
+        "xueying": 0,
+        "dugu": 0.1,
+        "wanjian": 0
+      },
+      "contrib": {
+        "p25": 14,
+        "median": 56,
+        "p75": 84
+      },
+      "tourney": {
+        "entered": 0,
+        "champions": 0,
+        "conditionalChampionPct": null
+      }
+    },
+    {
+      "name": "山道随机",
+      "completed": 45.25,
+      "inviteChapters": {
+        "1": 266,
+        "2": 1492,
+        "3": 193,
+        "4": 14,
+        "未招揽": 35
+      },
+      "ranks": {
+        "1": {
+          "3": 6,
+          "4": 300,
+          "5": 383,
+          "6": 308,
+          "7": 164,
+          "8": 72
+        },
+        "2": {
+          "6": 3,
+          "7": 63,
+          "8": 218
+        }
+      },
+      "learned": {
+        "basic": 100,
+        "qingyuan": 80.3,
+        "kuangfeng": 62.05,
+        "taiji": 0,
+        "emei": 0,
+        "luoying": 79.95,
+        "xueying": 0,
+        "dugu": 0.1,
+        "wanjian": 0
+      },
+      "contrib": {
+        "p25": 14,
+        "median": 56,
+        "p75": 84
+      },
+      "tourney": {
+        "entered": 3,
+        "champions": 3,
+        "conditionalChampionPct": 100
+      }
+    }
+  ]
+}

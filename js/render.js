@@ -236,9 +236,9 @@ function renderStart() {
   var bc = document.getElementById("btn-continue");
   if (bc) bc.addEventListener("click", function () { S.screen = "main"; render(); });
   var bs = document.getElementById("btn-start");
-  if (bs) bs.addEventListener("click", function () { S.screen = "create"; render(); });
+  if (bs) bs.addEventListener("click", function () { S.createRerolls=2+(S.meta.upgrades.rerolls||0);S.createTalents=drawTalents();S.passivePrompted=false;S.passivePicking=null;S.screen = "create"; render(); });
   var br = document.getElementById("btn-restart");
-  if (br) bindConfirm(br, function () { S.screen = "create"; render(); });
+  if (br) bindConfirm(br, function () { S.createRerolls=2+(S.meta.upgrades.rerolls||0);S.createTalents=drawTalents();S.passivePrompted=false;S.passivePicking=null;S.screen = "create"; render(); });
   document.getElementById("btn-legacy").addEventListener("click", function () { S.showLegacy = !S.showLegacy; render(); });
   var bch = document.getElementById("btn-chronicle");
   if (bch) bch.addEventListener("click", function () { S.showChronicle = !S.showChronicle; S.keepScroll = true; render(); });
@@ -350,7 +350,7 @@ function renderMain() {
   h += '<div class="card"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
     '<h2 class="font-cal" style="margin:0;font-size:30px">' + esc(run.name) + '</h2>' +
     '<span style="font-size:14px;color:var(--gold)">「' + esc(rankTitle(run.fame)) + '」</span></div>' +
-    '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">第 ' + run.day + ' 日 · ' + esc(sectName(run.sectId)) + (run.sectId ? ' · 贡献 ' + run.sectContrib : '') + ' · 今日天命「' + esc(fate.name) + '」 · 版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b></p>' +
+    '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">第 ' + run.day + ' 日 · ' + esc(sectName(run.sectId)) + (run.sectId ? ' · '+SECT_RANKS[run.sectRank].name+' · 贡献 ' + run.sectContrib : '') + ' · 今日天命「' + esc(fate.name) + '」 · 版本 <b style="color:var(--accent-ink)">' + GAME_VERSION + '</b></p>' +
     '<p style="margin:2px 0 0;font-size:12px;color:var(--dim)">' + (run.roadDone ? '江湖路八章已走完，只剩华山之巅的论剑。' : '当前第 ' + ((run.chapter || 0) + 1) + ' 章「' + esc((CHAPTERS[run.chapter || 0] || {}).name || "") + '」' + (run.gatePhase ? ' · 路线已走完，待出关（' + gateProgressText(run) + '）' : (!run.road && !run.route ? ' · 还没选路（官道 / 山道 / 暗道）' : ' · 路线余 ' + (run.route ? run.route.stepsLeft : 0) + ' 步')) + ' · 本章限时余 <b style="color:var(--accent-ink)">' + chapterDaysLeft(run) + ' 日</b>（限时耗尽未过关 = 本世结束）') + '</p>' +
     '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">' +
     barHtml(run.hp, run.maxHp, "var(--accent)", "气血", run.hp + " / " + run.maxHp) +
@@ -534,8 +534,8 @@ function techProgress(run, tech) {
   if (tech.id === "luoying") return "出处：奇遇「残页秘籍」（悟性 " + run.insight + "/6，参悟 10 两）";
   if (tech.id === "wanjian") return "剑意 " + run.intent + "/4（到 4 层可参悟）";
   if (tech.id === "dugu") {
-    var s = "剑冢：剑术 " + run.sword + "/13（约 18% 悟得）";
-    if (run.sectId === "huashan") s += "；华山藏经阁：剑术 " + run.sword + "/20、贡献 " + run.sectContrib + "/120";
+    var s = "剑冢：剑术 " + run.sword + "/13 · "+(run.tombMap?"已得残图，再探挑战顾寒山（段位+2，生死战），胜后必得":"首探必得残图，再探战传人，胜后必得");
+    if (run.sectId === "huashan") s += "；华山藏经阁：需真传，剑术 " + run.sword + "/20、贡献 " + run.sectContrib + "/120";
     else if (!run.sectId) s += "；或入华山后走藏经阁（剑术 20、贡献 120）";
     else s += "（你已是" + sectName(run.sectId) + "弟子，藏经阁须入华山）";
     return s;
@@ -549,14 +549,15 @@ function techProgress(run, tech) {
   return "出处：" + tech.source;
 }
 function swordPanelHtml(run) {
+  if(!S.passivePrompted){S.passivePrompted=true;var pending=pendingPassive(run);if(pending)S.passivePicking=pending.id;}
   /* v10.0 P0-5：进度一览——残页、招揽名声、剑冢链、大比状态，一眼看清离门槛差多少 */
-  var tourneyState = (run.chapter || 0) > 5 ? "已过第 6 章" : "第 6 章，入派后可参加";
+  var tourneyState = run.sectTourneyChampion?"已夺魁":run.sectTourneyStage?"进行中·第"+(run.sectTourneyStage.round+1)+"轮":run.sectTourneyDone?"本世已参加":(run.chapter || 0)>5?"已过第 6 章（不补发）":"第 6 章，需真传，本世一次";
   var h = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
   h += '<div style="border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface-2);padding:.75rem">' +
     '<p class="font-cal" style="margin:0;font-size:20px">进度一览</p>' +
     '<p style="margin:.25rem 0 0;font-size:13px;line-height:1.7"><img src="./assets/images/icon-page.webp" alt="残页" onerror="this.style.display=\'none\'" style="width:18px;height:18px;vertical-align:-3px;border-radius:3px" /> 青元残页 <b>' + (run.qingyuanPages || 0) + '/3</b>' + (run.techLevels["qingyuan"] ? '（已习得《青元剑诀》）' : '（第 1 章押镖、第 2 章老人请教、第 2 章小镇比武各 1 张）') + '</p>' +
     '<div style="margin-top:.5rem">' + barHtml(Math.min(run.fame, 40), 40, "var(--gold)", "门派招揽：名声", run.fame + " / 40") + '</div>' +
-    '<p style="margin:.5rem 0 0;font-size:13px;line-height:1.7">剑冢链：剑术 <b>' + run.sword + '/13</b>（约 18% 悟《独孤九剑》）' + (run.sectId === "huashan" ? ' · 华山藏经阁贡献 <b>' + run.sectContrib + '/120</b>' : '') + '</p>' +
+    '<p style="margin:.5rem 0 0;font-size:13px;line-height:1.7">剑冢链：剑术 <b>' + run.sword + '/13</b> · '+(run.techLevels.dugu?'已习得独孤':run.tombMap?'已得残图，再探战顾寒山，胜后必得':'尚无残图：首探必得图，再探战传人') + (run.sectId === "huashan" ? ' · 华山藏经阁贡献 <b>' + run.sectContrib + '/120</b>' : '') + '</p>' +
     '<p style="margin:.25rem 0 0;font-size:13px;line-height:1.7">门派大比：' + tourneyState + '</p>' +
     '</div>';
   TECHNIQUES.forEach(function (tech) {
@@ -578,6 +579,7 @@ function swordPanelHtml(run) {
       if (!equipped) h += '<button type="button" data-equip="' + tech.id + '" class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto">改修此剑</button>';
       h += '<button type="button" data-upprog="' + tech.id + '"' + (lvl >= 5 || run.swordProg < 40 ? " disabled" : "") + ' class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto' + (lvl >= 5 || run.swordProg < 40 ? ";opacity:.4" : "") + '">' + (lvl >= 5 ? "已至 5 层圆满" : "苦修精进（修为 40 · 一日）") + '</button>';
       h += '</div>';
+      h += passiveCardHtml(run,tech);
     } else if (tech.id === "wanjian" && run.intent >= 4) {
       h += '<img src="./assets/images/wanjian-enlighten.webp" alt="水墨画：万剑归宗悟剑图，万剑朝拜、主剑悬空" onerror="this.style.display=\'none\'" style="margin-top:.5rem;width:100%;height:10rem;object-fit:cover;object-position:top;border-radius:6px;display:block" />' +
         '<button type="button" id="btn-wanjian" class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px">剑意已至，参悟《万剑归宗》（一日）</button>';
@@ -586,11 +588,13 @@ function swordPanelHtml(run) {
     }
     h += '</div>';
   });
-  h += '</div>';
+  h += '</div>'+passiveChoicesHtml(run);
   return h;
 }
 function bindSwordPanel(run) {
   if (S.panel !== "sword") return;
+  bindPassiveChoices();
+  app.querySelectorAll("[data-pick-passive]").forEach(function(b){b.onclick=function(){S.passivePicking=b.dataset.pickPassive;render();};});
   app.querySelectorAll("[data-equip]").forEach(function (b) {
     b.addEventListener("click", function () {
       S.run = Object.assign({}, S.run, { equippedTech: b.getAttribute("data-equip") });
@@ -603,6 +607,7 @@ function bindSwordPanel(run) {
       var lvl = S.run.techLevels[id] || 1;
       if (lvl >= 5 || S.run.swordProg < 40) return;
       var tl = Object.assign({}, S.run.techLevels); tl[id] = lvl + 1;
+      if(lvl+1===5)S.passivePicking=id;
       S.run = Object.assign({}, S.run, { swordProg: S.run.swordProg - 40, day: S.run.day + 1, techLevels: tl, log: ["闭关一日苦修，《" + technique(id).name + "》精进至 " + (lvl + 1) + " 层。"].concat(S.run.log).slice(0, 40) });
       saveSoon(); render();
     });
@@ -616,9 +621,11 @@ function bindSwordPanel(run) {
   });
 }
 
-function sectPanelHtml(run) {
+function legacySectPanelHtml(run) {
   var h = '<div class="card" style="margin-top:.75rem">';
   if (!run.sectId) {
+    if(run.chapter<run.sectLeftChapter+3)h+='<p>叛门后尚需 '+(run.sectLeftChapter+3-run.chapter)+' 章才可再入任何门派。</p>';
+    if(run.bloodSectJoined)h+='<p>曾入血刀门：本世正派招揽与拜山关闭，小镇比武、女侠邀剑权重减半。</p>';
     h += '<h3 class="font-cal" style="margin:0;font-size:24px">无门无派</h3>' +
       '<p style="margin:.25rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">名声达到 40 后，云游江湖时自有华山、武当、峨眉三派遣人来招揽；押镖送达后名声一够，第一次合格送达就有门派执事在镖局门口等你。等不及招揽，也可以去主界面「投帖拜山」主动上门（拜帖 20 两，无声望门槛）。入派后可做门派任务攒贡献，在藏经阁换学本派绝学' + (run.fame < 40 ? "（当前名声 " + run.fame + " / 40）" : (run.sectInviteOffered ? "——上次招揽你婉拒了，想入派就去云游江湖碰碰运气，或直接投帖拜山" : "——你名声已够，下一趟押镖送达后自有使者来请（也可去云游江湖，或直接投帖拜山）")) + '。不过记住：侠义太低，正派不会来招揽你，来敲门的可能是血刀门；入了正派又作恶，是会被师门问罪的。</p>' +
       '<div style="margin-top:.5rem">' + barHtml(Math.min(run.fame, 40), 40, "var(--gold)", "招揽名声", run.fame + " / 40") + '</div>' +
@@ -661,7 +668,7 @@ function sectPanelHtml(run) {
   h += '</div>';
   return h;
 }
-function bindSectPanel(run) {
+function legacyBindSectPanel(run) {
   if (S.panel !== "sect") return;
   var bt = document.getElementById("btn-secttask");
   if (bt) bt.addEventListener("click", doSectTask);
@@ -684,6 +691,7 @@ function bindSectPanel(run) {
       var cost = 20 * lvl;
       if (lvl >= 5 || S.run.sectContrib < cost) return;
       var tl = Object.assign({}, S.run.techLevels); tl[id] = lvl + 1;
+      if(lvl+1===5)S.passivePicking=id;
       S.run = Object.assign({}, S.run, { sectContrib: S.run.sectContrib - cost, techLevels: tl, log: ["在师父指点下苦修，《" + technique(id).name + "》精进至 " + (lvl + 1) + " 层。"].concat(S.run.log).slice(0, 40) });
       saveSoon(); render();
     });
@@ -766,6 +774,8 @@ function bindRestPanel(run) {
    改法：符合条件时招揽事件权重 ×5、授艺事件（未学时）权重 ×3，其余仍为 1；
    仍保留随机性，不改任何事件的触发条件与奖励数值。 */
 function eventWeight(ev, run) {
+  if(ev.id==="nemesis"&&run.formerSect&&run.chapter-run.sectLeftChapter<2)return 2;
+  if(run.bloodSectJoined&&["local_tourney","lady_duel"].indexOf(ev.id)>=0)return 0.5;
   if (ev.id === "sect_invite") return 5;
   if (ev.id === "blood_invite") return 3;
   if (ev.id === "oldman" && !run.techLevels["qingyuan"]) return 3;
@@ -823,8 +833,9 @@ function renderBaishan() {
     var karmaOk = isXue ? run.karma <= -10 : run.karma > -20;
     var tried = run.baishanFailedChapter === (run.chapter || 0);
     var poor = run.silver < 20;
-    var dis = !karmaOk || tried || poor;
-    var reason = !karmaOk ? (isXue ? "血刀门只收侠义 ≤ −10 的人（现 " + run.karma + "）" : "正派不收侠义 ≤ −20 的人（现 " + run.karma + "）")
+    var joinOk=sectCanJoin(run,s.id);
+    var dis = !karmaOk || tried || poor || !joinOk;
+    var reason = !karmaOk ? (isXue ? "血刀门只收侠义 ≤ −10 的人（现 " + run.karma + "）" : "正派不收侠义 ≤ −20 的人（现 " + run.karma + "）") : !joinOk ? "叛门后三章禁入；入血刀门后不再收正派"
       : tried ? "本章已试过一次，下章再试"
       : poor ? "拜帖需 20 两（现 " + run.silver + " 两）" : "";
     var bn = SECT_BANNERS[s.id];
@@ -846,7 +857,7 @@ function renderBaishan() {
 }
 function doBaishanTrial(sectId) {
   var run = S.run;
-  if (!run || run.sectId || run.silver < 20) return;
+  if (!run || !sectCanJoin(run,sectId) || run.silver < 20) return;
   if (run.baishanFailedChapter === (run.chapter || 0)) return;
   var isXue = sectId === "xuedao";
   if (isXue ? run.karma > -10 : run.karma <= -20) return;
@@ -1115,6 +1126,8 @@ function consumeRouteStep(nodeId) {
 function clearChapter() {
   var run = S.run;
   if (!run) return;
+  sectSalary(run);
+  run.sectTourneyStage=null;
   var ch = CHAPTERS[run.chapter || 0];
   run.escortsDone = 0; /* 新一章重新计门槛进度 */
   run.escortsAny = 0;
@@ -1670,7 +1683,7 @@ function renderEnd() {
     '</div></section>';
   app.innerHTML = h;
   document.getElementById("btn-copy").addEventListener("click", function () { copyText(info.epitaph); });
-  document.getElementById("btn-again").addEventListener("click", function () { S.screen = "create"; render(); });
+  document.getElementById("btn-again").addEventListener("click", function () { S.createRerolls=2+(S.meta.upgrades.rerolls||0);S.createTalents=drawTalents();S.passivePrompted=false;S.passivePicking=null;S.screen = "create"; render(); });
   document.getElementById("btn-tostart2").addEventListener("click", function () { S.screen = "start"; render(); });
 }
 

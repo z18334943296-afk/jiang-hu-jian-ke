@@ -103,6 +103,10 @@ function diffChips(before, after) {
 }
 
 function endRun(finalRun, ending, cause, partial) {
+  normalizeTeamMeta(S.meta);
+  Object.keys(finalRun.techLevels).forEach(function(id){if(S.meta.keptTechs.indexOf(id)<0)S.meta.keptTechs.push(id);});
+  S.meta.maxIntent=Math.max(S.meta.maxIntent,finalRun.intent);
+  if(finalRun.sectId&&S.meta.sectsJoined.indexOf(finalRun.sectId)<0)S.meta.sectsJoined.push(finalRun.sectId);
   var epitaph = epitaphFor(finalRun, ending, cause);
   var gained = legacyFor(finalRun, ending);
   if (partial) gained = Math.max(3, Math.floor(gained * 0.5)); /* 闯关失败：传承只结算一半 */
@@ -144,7 +148,7 @@ function applyOutcome(o, advanceDay, baseStamina) {
   if (o.body) nr.body += o.body; /* 永久增益：身法 */
   if (o.insight) nr.insight += o.insight; /* 永久增益：悟性 */
   if (o.maxHp) { nr.maxHp += o.maxHp; nr.hp = clamp(nr.hp + o.maxHp, 0, nr.maxHp); }
-  if (o.contrib) nr.sectContrib += o.contrib;
+  if (o.contrib) addSectContrib(nr,o.contrib);
   if (o.swordProg) gainSwordProg(nr, o.swordProg, notes);
   if (o.intentUp) gainIntent(nr, notes);
   if (o.weaponUp) {
@@ -161,10 +165,15 @@ function applyOutcome(o, advanceDay, baseStamina) {
       notes.push("已改修《" + technique(o.learnTech).name + "》。");
     }
   }
+  if(o.tombMap)nr.tombMap=true;
   if (o.qingyuanPage) grantQingyuanPage(nr, o.qingyuanPage, notes); /* v10.0：青元残页（集齐 3 张习得） */
   if (o.joinSect) {
+    if(!sectCanJoin(nr,o.joinSect))return false;
     nr.sectId = o.joinSect;
+    if(S.meta.sectsJoined.indexOf(o.joinSect)<0)S.meta.sectsJoined.push(o.joinSect);
     nr.sectContrib = 0;
+    nr.sectContribTotal=0;nr.sectRank=0;nr.sectTrainingChapter=-1;
+    if(o.joinSect==="xuedao")nr.bloodSectJoined=true;
     notes.push("入" + sectName(o.joinSect) + "门下。");
   }
   if (o.karma) {
@@ -178,6 +187,7 @@ function applyOutcome(o, advanceDay, baseStamina) {
   }
   if (o.addAlly && nr.allies.indexOf(o.addAlly) < 0) {
     nr.allies = nr.allies.concat([o.addAlly]);
+    if(nr.sectId==="emei"){nr.fame+=2;notes.push("峨眉宗风：结交新友，名声 +2。");}
     nr.bonds = Object.assign({}, nr.bonds || {});
     nr.bonds[o.addAlly] = Math.min(5, (nr.bonds[o.addAlly] || 0) + 1);
     notes.push("结交「" + o.addAlly + "」——多条朋友多条路。");
@@ -197,8 +207,11 @@ function applyOutcome(o, advanceDay, baseStamina) {
     nr.enemies[o.strengthenEnemy] = (nr.enemies[o.strengthenEnemy] || 0) + 1;
   }
   if (o.leaveSect) {
+    nr.formerSect=nr.sectId;nr.sectLeftChapter=nr.chapter;
+    nr.enemies=Object.assign({},nr.enemies);nr.enemies[sectName(nr.sectId)+"执法长老"]=rankIdx(nr.fame)+1;
     nr.sectId = null;
     nr.sectContrib = 0;
+    nr.sectContribTotal=0;nr.sectRank=0;
     notes.push("你已不在师门名册之上，从此自立门户。");
   }
   if (o.setContrib !== undefined) nr.sectContrib = o.setContrib;
@@ -249,6 +262,7 @@ function handleCombatEnd(res) {
   var nr = Object.assign({}, run, { hp: res.hp, pills: res.pills, techLevels: Object.assign({}, run.techLevels) });
   var notes = [];
   var journey = c.source === "escort" ? S.escortJourney : null;
+  if(c.source==="sect_tourney"){sectTourneyEnd(res,c,nr);return;}
   var sumTitle = c.source === "escort" ? "押镖 · " + (journey ? journey.tierName : "镖路")
     : c.source === "tournament" ? "华山论剑"
     : c.source === "revenge" ? "复仇了结 · " + c.enemy.name
@@ -260,13 +274,18 @@ function handleCombatEnd(res) {
     return "main";
   }
   if (res.type === "win") {
+    var winHeal=Math.min(nr.maxHp-nr.hp,techPassiveMod(run,"winHeal")||0);
+    nr.hp+=winHeal;if(winHeal)notes.push("回春：胜后恢复 "+winHeal+" 气血。");
+    if(c.spec.learnTechOnWin&&!nr.techLevels[c.spec.learnTechOnWin]){nr.techLevels[c.spec.learnTechOnWin]=1;notes.push("习得《"+technique(c.spec.learnTechOnWin).name+"》！");}
     nr.duelsWon += 1;
     if (c.spec.stakes !== "friendly") nr.kills += 1;
     var silver = Math.round((c.spec.winSilver != null ? c.spec.winSilver : c.enemy.rewardSilver) * fate.silverMult * (run.talentId === "caoyun" ? 1.2 : 1));
     var fame = Math.round((c.spec.winFame != null ? c.spec.winFame : c.enemy.rewardFame) * fate.fameMult);
+    if(run.sectId==="huashan"&&c.source==="tournament")fame=Math.round(fame*1.5);
+    if(run.sectId==="xuedao"&&c.spec.raidEscort)silver=Math.round(silver*1.3);
     nr.silver += silver;
     nr.fame += fame;
-    if (c.winContrib) { nr.sectContrib += c.winContrib; notes.push("门派贡献 +" + c.winContrib + "。"); }
+    if (c.winContrib) { addSectContrib(nr,c.winContrib); notes.push("门派贡献 +" + c.winContrib + "。"); }
     if (c.spec.winKarma) {
       nr.karma = clamp(nr.karma + c.spec.winKarma, -100, 100);
       notes.push(c.spec.winKarma > 0 ? "侠义 +" + c.spec.winKarma + "——江湖上又多了一个记你好的人。" : "侠义 " + c.spec.winKarma + "——这事传出去，正派人士怕是要皱眉了。");
@@ -278,6 +297,7 @@ function handleCombatEnd(res) {
     }
     if (c.spec.winAddAlly && nr.allies.indexOf(c.spec.winAddAlly) < 0) {
       nr.allies = nr.allies.concat([c.spec.winAddAlly]);
+      if(nr.sectId==="emei"){nr.fame+=2;notes.push("峨眉宗风：结交新友，名声 +2。");}
       nr.bonds = Object.assign({}, nr.bonds || {});
       nr.bonds[c.spec.winAddAlly] = Math.min(5, (nr.bonds[c.spec.winAddAlly] || 0) + 1);
       notes.push("结交「" + c.spec.winAddAlly + "」——多条朋友多条路。");
@@ -297,7 +317,10 @@ function handleCombatEnd(res) {
     if (c.source === "baishan") {
       /* v10.0：拜山入门试赢了——当场入派（无声望门槛，拜帖已在开打前扣过） */
       nr.sectId = c.baishanSect;
+      if(S.meta.sectsJoined.indexOf(nr.sectId)<0)S.meta.sectsJoined.push(nr.sectId);
       nr.sectContrib = 0;
+      nr.sectRank=0;nr.sectContribTotal=0;nr.sectTrainingChapter=-1;
+      if(nr.sectId==="xuedao"){nr.bloodSectJoined=true;nr.karma=clamp(nr.karma-3,-100,100);}
       nr.log = ["投帖拜山，入门一试你胜了——从今日起，你是" + sectName(c.baishanSect) + "弟子了。"].concat(nr.log).slice(0, 40);
       S.run = nr;
       saveSoon();
