@@ -19,6 +19,7 @@ function render() {
   if (S.screen === "combat") return renderCombat();
   if (S.screen === "versus") return renderVersus(); /* v8.9：对阵闪屏 */
   if (S.screen === "event") return renderEvent();
+  if (S.screen === "baishan") return renderBaishan(); /* v10.0：投帖拜山 */
   if (S.screen === "summary") return renderSummary();
   if (S.screen === "revenge") return renderRevenge();
   if (S.screen === "epilogue") return renderEpilogue();
@@ -407,6 +408,26 @@ function renderMain() {
   h += '<button type="button" id="act-road" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">路</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">' + roadLabel + '</span><span style="display:block;font-size:12px;color:var(--dim)">' + roadHint + '</span></span></button>';
   /* v9.5：云游江湖——doWander 原来是死代码（主界面没按钮），门派招揽文案说的「云游时来招揽」根本走不到；现把按钮接回来 */
   h += '<button type="button" id="act-wander" class="action-row"' + (run.stamina >= 10 ? "" : " disabled") + '><span class="action-tile" style="background:var(--gold)">游</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">云游江湖</span><span style="display:block;font-size:12px;color:var(--dim)">出去走走撞撞机缘——可能遇见奇遇、老人授艺，甚至门派招揽（体力 -10，不耗日子）</span></span></button>';
+  /* v10.0：主动拜山——无声望门槛，投帖 20 两，入门试一场（本章普通敌，点到为止），赢了入派、输了下章再试；血刀门仍需侠义 ≤ −10 */
+  if (!run.sectId) {
+    var bsTried = run.baishanFailedChapter === (run.chapter || 0);
+    var bsHint = bsTried ? "本章已试过一次——回去再练练，下章再来投帖" : (run.silver < 20 ? "拜帖需 20 两（现 " + run.silver + " 两）" : "无声望门槛：拜帖 20 两，入门试一场，赢了入派、输了下章再试");
+    h += '<button type="button" id="act-baishan" class="action-row"' + (bsTried || run.silver < 20 ? " disabled" : "") + '><span class="action-tile" style="background:var(--accent);color:#fff">拜</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">投帖拜山</span><span style="display:block;font-size:12px;color:var(--dim)">' + bsHint + '</span></span></button>';
+  }
+  /* v10.0：第 3 章瀑布悟剑保底——主界面直达，确定习得《落英剑法》 */
+  if ((run.chapter || 0) === 2 && !run.techLevels["luoying"]) {
+    h += '<button type="button" id="act-waterfall" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">瀑</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">瀑布悟剑</span><span style="display:block;font-size:12px;color:var(--dim)">第 3 章限定：去瀑布前观落英悟剑，确定习得《落英剑法》（选「观瀑悟落英」，过 1 日）</span></span></button>';
+  }
+  /* v10.0 P0-3：第 2 章青元残页确定来源——茶棚老人与小镇比武，主界面直达（随机奇遇只作提前获得） */
+  if ((run.chapter || 0) === 1 && !run.techLevels["qingyuan"]) {
+    if (!((run.qingyuanPagesGot || {}).oldman)) {
+      h += '<button type="button" id="act-oldman" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">老</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">茶棚访老人</span><span style="display:block;font-size:12px;color:var(--dim)">第 2 章限定：茶棚里那位白发老人，恭敬请教可得《青元剑诀》残页一张（或直接得传）</span></span></button>';
+    }
+    if (!((run.qingyuanPagesGot || {}).tourney)) {
+      /* v10.0：比武直达是 P0-3 的确定来源，不套随机池的名声 30 门槛——随机奇遇抽到小镇比武仍需名声 30 */
+      h += '<button type="button" id="act-localtourney" class="action-row" style="border-color:var(--gold)"><span class="action-tile" style="background:var(--gold)">武</span><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">小镇比武</span><span style="display:block;font-size:12px;color:var(--dim)">第 2 章限定：登台参赛，胜了得《青元剑诀》残页一张（点到为止）</span></span></button>';
+    }
+  }
   /* v8.2：八章走完、论剑之前，主界面加「闭关练剑」——瀑布练剑自由练习，只加修为、不验关、打得差也不死人；修掉“走完八章就练不了、论剑只能靠存货丹药硬扛”的死循环 */
   if (run.roadDone) {
     var trainCost = run.originId === "village" ? 14 : 20;
@@ -452,6 +473,22 @@ function renderMain() {
   var t;
   t = document.getElementById("act-road"); if (t) t.addEventListener("click", function () { S.screen = "route"; render(); });
   t = document.getElementById("act-wander"); if (t) t.addEventListener("click", doWander);
+  t = document.getElementById("act-baishan"); if (t) t.addEventListener("click", function () { S.screen = "baishan"; render(); }); /* v10.0：投帖拜山 */
+  t = document.getElementById("act-waterfall"); if (t) t.addEventListener("click", function () { /* v10.0：第 3 章瀑布悟剑直达 */
+    var ev = EVENTS.find(function (e) { return e.id === "waterfall"; });
+    if (!ev) return;
+    S.currentEvent = ev; S.pickedChoice = null; S.eventResult = null; S.screen = "event"; render();
+  });
+  t = document.getElementById("act-oldman"); if (t) t.addEventListener("click", function () { /* v10.0 P0-3：第 2 章老人直达 */
+    var ev = EVENTS.find(function (e) { return e.id === "oldman"; });
+    if (!ev) return;
+    S.currentEvent = ev; S.pickedChoice = null; S.eventResult = null; S.screen = "event"; render();
+  });
+  t = document.getElementById("act-localtourney"); if (t) t.addEventListener("click", function () { /* v10.0 P0-3：第 2 章比武直达（确定来源，不套名声 30 门槛） */
+    var ev = EVENTS.find(function (e) { return e.id === "local_tourney"; });
+    if (!ev) return;
+    S.currentEvent = ev; S.pickedChoice = null; S.eventResult = null; S.screen = "event"; render();
+  });
   t = document.getElementById("act-freetrain"); if (t) t.addEventListener("click", function () { S.chapterMsg = ""; S.gateTrain = false; S.freeTrain = true; S.screen = "train"; render(); });
   t = document.getElementById("act-tourney"); if (t) t.addEventListener("click", startTournament);
   app.querySelectorAll("[data-panel]").forEach(function (b) {
@@ -493,7 +530,7 @@ function renderMain() {
    只发修为或剑意）。出处文案已在 js/data.js 里改对，这里只显示真实门槛
    与当前值。门槛数值本身不动（剑冢 13、万剑剑意 4、独孤 120/20）。 */
 function techProgress(run, tech) {
-  if (tech.id === "qingyuan") return "出处：奇遇「神秘老人」（恭敬请教，剑术越高越易得传）";
+  if (tech.id === "qingyuan") return "残页 " + (run.qingyuanPages || 0) + "/3（第 1 章押镖送达、第 2 章老人请教、第 2 章小镇比武各 1 张，集齐即得；老人请教成功可直接习得）";
   if (tech.id === "luoying") return "出处：奇遇「残页秘籍」（悟性 " + run.insight + "/6，参悟 10 两）";
   if (tech.id === "wanjian") return "剑意 " + run.intent + "/4（到 4 层可参悟）";
   if (tech.id === "dugu") {
@@ -505,31 +542,45 @@ function techProgress(run, tech) {
   }
   if (tech.sectId) {
     var sn = sectName(tech.sectId);
-    if (!run.sectId) return "需先入" + sn + "（名声 60 后招揽，藏经阁参修贡献 30）";
+    if (!run.sectId) return "需先入" + sn + "（名声 40 后招揽，藏经阁参修贡献 30）";
     if (run.sectId === tech.sectId) return sn + "藏经阁参修（贡献 " + run.sectContrib + "/30）";
     return "需入" + sn + "（你已是" + sectName(run.sectId) + "弟子）";
   }
   return "出处：" + tech.source;
 }
 function swordPanelHtml(run) {
+  /* v10.0 P0-5：进度一览——残页、招揽名声、剑冢链、大比状态，一眼看清离门槛差多少 */
+  var tourneyState = (run.chapter || 0) > 5 ? "已过第 6 章" : "第 6 章，入派后可参加";
   var h = '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
+  h += '<div style="border:1px solid var(--gold);border-radius:var(--radius);background:var(--surface-2);padding:.75rem">' +
+    '<p class="font-cal" style="margin:0;font-size:20px">进度一览</p>' +
+    '<p style="margin:.25rem 0 0;font-size:13px;line-height:1.7"><img src="./assets/images/icon-page.webp" alt="残页" onerror="this.style.display=\'none\'" style="width:18px;height:18px;vertical-align:-3px;border-radius:3px" /> 青元残页 <b>' + (run.qingyuanPages || 0) + '/3</b>' + (run.techLevels["qingyuan"] ? '（已习得《青元剑诀》）' : '（第 1 章押镖、第 2 章老人请教、第 2 章小镇比武各 1 张）') + '</p>' +
+    '<div style="margin-top:.5rem">' + barHtml(Math.min(run.fame, 40), 40, "var(--gold)", "门派招揽：名声", run.fame + " / 40") + '</div>' +
+    '<p style="margin:.5rem 0 0;font-size:13px;line-height:1.7">剑冢链：剑术 <b>' + run.sword + '/13</b>（约 18% 悟《独孤九剑》）' + (run.sectId === "huashan" ? ' · 华山藏经阁贡献 <b>' + run.sectContrib + '/120</b>' : '') + '</p>' +
+    '<p style="margin:.25rem 0 0;font-size:13px;line-height:1.7">门派大比：' + tourneyState + '</p>' +
+    '</div>';
   TECHNIQUES.forEach(function (tech) {
     var lvl = run.techLevels[tech.id];
     var equipped = run.equippedTech === tech.id;
-    var tierMark = "ⅠⅡⅢ".charAt(tech.tier) || "入门";
+    var tierMark = ["入门", "Ⅰ", "Ⅱ", "Ⅲ"][tech.tier] || "入门"; /* v10.0 F1：原 "ⅠⅡⅢ".charAt(tier) 错位——基础显Ⅰ阶、独孤/万剑显入门 */
+    var icon = TECH_ICONS[tech.id];
     h += '<div style="border:1px solid ' + (equipped ? "var(--gold)" : "var(--border)") + ';border-radius:var(--radius);background:var(--surface);padding:.75rem">' +
+      '<div style="display:flex;gap:.6rem;align-items:flex-start">' +
+      (icon ? '<img src="' + icon + '" alt="《' + esc(tech.name) + '》" onerror="this.style.display=\'none\'" style="width:56px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0" />' : '') +
+      '<div style="flex:1;min-width:0">' +
       '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:.5rem">' +
       '<p style="margin:0;font-size:16px;font-weight:600">《' + tech.name + '》<span style="margin-left:.5rem;font-size:12px;font-weight:400;color:var(--gold)">' + tierMark + '阶' + (lvl ? ' · ' + lvl + ' 层' : '') + '</span><span style="margin-left:.25rem;border-radius:3px;background:var(--surface-2);padding:2px 4px;font-size:12px;font-weight:400;color:var(--dim)">剑路【' + tech.style + '】</span></p>' +
       (equipped ? '<span style="flex-shrink:0;border-radius:3px;background:var(--accent);padding:2px 6px;font-size:12px;color:#fff">主修中</span>' : '') + '</div>' +
       '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">' + tech.desc + '</p>' +
-      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">伤害 ×' + tech.dmg + ' · 暴击 +' + tech.crit + ' · 格挡 +' + tech.block + (lvl ? ' · 当前 ' + lvl + ' 层，伤害 ×' + (tech.dmg * (1 + (lvl - 1) * 0.06)).toFixed(2) : '') + '</p>';
+      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">伤害 ×' + tech.dmg + ' · 暴击 +' + tech.crit + ' · 格挡 +' + tech.block + (lvl ? ' · 当前 ' + lvl + ' 层，伤害 ×' + (tech.dmg * (1 + (lvl - 1) * 0.06)).toFixed(2) : '') + '</p></div></div>';
     if (lvl) {
       h += '<div style="margin-top:.5rem;display:flex;gap:.5rem">';
       if (!equipped) h += '<button type="button" data-equip="' + tech.id + '" class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto">改修此剑</button>';
       h += '<button type="button" data-upprog="' + tech.id + '"' + (lvl >= 5 || run.swordProg < 40 ? " disabled" : "") + ' class="btn-sub" style="flex:1;min-height:2.5rem;font-size:14px;width:auto' + (lvl >= 5 || run.swordProg < 40 ? ";opacity:.4" : "") + '">' + (lvl >= 5 ? "已至 5 层圆满" : "苦修精进（修为 40 · 一日）") + '</button>';
       h += '</div>';
     } else if (tech.id === "wanjian" && run.intent >= 4) {
-      h += '<button type="button" id="btn-wanjian" class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px">剑意已至，参悟《万剑归宗》（一日）</button>';
+      h += '<img src="./assets/images/wanjian-enlighten.webp" alt="水墨画：万剑归宗悟剑图，万剑朝拜、主剑悬空" onerror="this.style.display=\'none\'" style="margin-top:.5rem;width:100%;height:10rem;object-fit:cover;object-position:top;border-radius:6px;display:block" />' +
+        '<button type="button" id="btn-wanjian" class="btn-accent" style="margin-top:.5rem;min-height:2.5rem;font-size:14px">剑意已至，参悟《万剑归宗》（一日）</button>';
     } else {
       h += '<p style="margin:.25rem 0 0;font-size:12px;color:var(--dim)">尚未习得 · ' + techProgress(run, tech) + '</p>';
     }
@@ -569,15 +620,20 @@ function sectPanelHtml(run) {
   var h = '<div class="card" style="margin-top:.75rem">';
   if (!run.sectId) {
     h += '<h3 class="font-cal" style="margin:0;font-size:24px">无门无派</h3>' +
-      '<p style="margin:.25rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">名声达到 60 后，云游江湖时自有华山、武当、峨眉三派遣人来招揽；押镖送达后名声一够，第一次合格送达就有门派执事在镖局门口等你。入派后可做门派任务攒贡献，在藏经阁换学本派绝学' + (run.fame < 60 ? "（当前名声 " + run.fame + " / 60）" : (run.sectInviteOffered ? "——上次招揽你婉拒了，想入派就去云游江湖碰碰运气" : "——你名声已够，下一趟押镖送达后自有使者来请（也可去云游江湖）")) + '。不过记住：侠义太低，正派不会来招揽你，来敲门的可能是血刀门；入了正派又作恶，是会被师门问罪的。</p>' +
+      '<p style="margin:.25rem 0 0;font-size:14px;line-height:1.7;color:var(--dim)">名声达到 40 后，云游江湖时自有华山、武当、峨眉三派遣人来招揽；押镖送达后名声一够，第一次合格送达就有门派执事在镖局门口等你。等不及招揽，也可以去主界面「投帖拜山」主动上门（拜帖 20 两，无声望门槛）。入派后可做门派任务攒贡献，在藏经阁换学本派绝学' + (run.fame < 40 ? "（当前名声 " + run.fame + " / 40）" : (run.sectInviteOffered ? "——上次招揽你婉拒了，想入派就去云游江湖碰碰运气，或直接投帖拜山" : "——你名声已够，下一趟押镖送达后自有使者来请（也可去云游江湖，或直接投帖拜山）")) + '。不过记住：侠义太低，正派不会来招揽你，来敲门的可能是血刀门；入了正派又作恶，是会被师门问罪的。</p>' +
+      '<div style="margin-top:.5rem">' + barHtml(Math.min(run.fame, 40), 40, "var(--gold)", "招揽名声", run.fame + " / 40") + '</div>' +
       '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.5rem">';
     SECTS.forEach(function (s) {
-      h += '<p style="margin:0;font-size:14px"><b>' + s.name + '</b><span style="color:var(--dim)">——' + s.desc + '</span></p>';
+      var sb = SECT_BANNERS[s.id];
+      h += (sb ? '<img src="' + sb + '" alt="' + esc(s.name) + '" onerror="this.style.display=\'none\'" style="width:100%;height:4.5rem;object-fit:cover;border-radius:6px;display:block" />' : '') +
+        '<p style="margin:.25rem 0 0;font-size:14px"><b>' + s.name + '</b><span style="color:var(--dim)">——' + s.desc + '</span></p>';
     });
     h += '</div>';
   } else {
     var sect = SECTS.find(function (s) { return s.id === run.sectId; });
-    h += '<div style="display:flex;align-items:baseline;justify-content:space-between">' +
+    var myBanner = SECT_BANNERS[run.sectId];
+    h += (myBanner ? '<img src="' + myBanner + '" alt="' + esc(sectName(run.sectId)) + '" onerror="this.style.display=\'none\'" style="width:100%;height:5rem;object-fit:cover;border-radius:6px;display:block" />' : '') +
+      '<div style="display:flex;align-items:baseline;justify-content:space-between">' +
       '<h3 class="font-cal" style="margin:0;font-size:24px">' + esc(sectName(run.sectId)) + '</h3>' +
       '<span style="font-size:14px;color:var(--gold)">贡献 ' + run.sectContrib + '</span></div>' +
       '<p style="margin:0;font-size:12px;color:var(--dim)">' + esc(sect ? sect.master : "") + '门下</p>' +
@@ -742,11 +798,97 @@ function doWander() {
   render();
 }
 
+/* ================= v10.0：主动拜山 =================
+   无声望门槛：投帖 20 两，入门试一场（敌方战力 = 本章普通敌，kind "disciple"，
+   点到为止不致命）；赢了当场入派，输了/脱身本章不再试，下章再来。
+   血刀门仍需侠义 ≤ −10；正派三派需侠义 > −20（与招揽同口径）。 */
+var BAISHAN_DISCIPLES = {
+  huashan: "华山弟子·林平舟",
+  wudang: "武当弟子·宋青云",
+  emei: "峨眉弟子·纪晓棠",
+  xuedao: "血刀门弟子·厉血锋"
+};
+function renderBaishan() {
+  var run = S.run;
+  if (!run) { S.screen = "start"; return render(); }
+  if (run.sectId) { S.screen = "main"; return render(); }
+  var h = '<main class="wrap" style="padding-top:1rem">';
+  h += chapterTabsHtml(run);
+  h += '<div class="card" style="margin-top:.75rem"><h2 class="font-cal" style="margin:0;font-size:26px">投帖拜山</h2>' +
+    '<p style="margin:.5rem 0 0;font-size:14px;line-height:1.8">不必等门派来招揽——你也可以主动上门投帖。拜帖 20 两，入门试一场：对手是该派一名普通弟子（本章战力），点到为止，<b>败了不死人</b>，输了下章再来。正派三派只收侠义不太差的人（侠义 > −20）；血刀门只收「有故事」的人（侠义 ≤ −10）。</p>' +
+    '<p style="margin:.5rem 0 0;font-size:12px;color:var(--dim)">现银两 ' + run.silver + ' 两 · 侠义 ' + (run.karma > 0 ? "+" + run.karma : run.karma) + (run.baishanFailedChapter === (run.chapter || 0) ? ' · 本章已试过一次，下章再试' : '') + '</p></div>';
+  h += '<div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.75rem">';
+  SECTS.forEach(function (s) {
+    var isXue = s.id === "xuedao";
+    var karmaOk = isXue ? run.karma <= -10 : run.karma > -20;
+    var tried = run.baishanFailedChapter === (run.chapter || 0);
+    var poor = run.silver < 20;
+    var dis = !karmaOk || tried || poor;
+    var reason = !karmaOk ? (isXue ? "血刀门只收侠义 ≤ −10 的人（现 " + run.karma + "）" : "正派不收侠义 ≤ −20 的人（现 " + run.karma + "）")
+      : tried ? "本章已试过一次，下章再试"
+      : poor ? "拜帖需 20 两（现 " + run.silver + " 两）" : "";
+    var bn = SECT_BANNERS[s.id];
+    h += '<div style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.75rem">' +
+      (bn ? '<img src="' + bn + '" alt="' + esc(s.name) + '" onerror="this.style.display=\'none\'" style="width:100%;height:5rem;object-fit:cover;border-radius:6px;display:block" />' : '') +
+      '<p style="margin:.5rem 0 0;font-size:16px;font-weight:600">' + s.name + ' <span style="margin-left:.25rem;font-size:12px;font-weight:400;color:var(--dim)">' + esc(s.master) + '</span></p>' +
+      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">' + s.desc + '</p>' +
+      '<p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--dim)">入门试：与' + (BAISHAN_DISCIPLES[s.id] || "该派弟子") + '切磋一场（本章普通敌，点到为止）· ' + esc(combatPreviewText({ kind: "disciple", tier: rk(run), stakes: "friendly" }, run)) + '</p>' +
+      '<button type="button" data-baishan="' + s.id + '"' + (dis ? " disabled" : "") + ' class="btn-accent" style="margin-top:.5rem;min-height:2.75rem;font-size:15px' + (dis ? ";opacity:.4" : "") + '">' + (dis ? reason : "投帖拜山（20 两）") + '</button></div>';
+  });
+  h += '</div>';
+  h += '<button type="button" id="baishan-back" class="btn-plain" style="margin-top:.75rem;min-height:2.5rem;font-size:12px">先回主界面</button>';
+  h += '</main>';
+  app.innerHTML = h;
+  app.querySelectorAll("[data-baishan]").forEach(function (b) {
+    b.addEventListener("click", function () { doBaishanTrial(b.getAttribute("data-baishan")); });
+  });
+  document.getElementById("baishan-back").addEventListener("click", function () { S.screen = "main"; render(); });
+}
+function doBaishanTrial(sectId) {
+  var run = S.run;
+  if (!run || run.sectId || run.silver < 20) return;
+  if (run.baishanFailedChapter === (run.chapter || 0)) return;
+  var isXue = sectId === "xuedao";
+  if (isXue ? run.karma > -10 : run.karma <= -20) return;
+  S.run = Object.assign({}, run, { silver: run.silver - 20, log: ["你备下拜帖二十两，递上" + sectName(sectId) + "山门。知客道人接过帖子：「入门须过一试——请。」"].concat(run.log).slice(0, 40) });
+  saveSoon();
+  startCombat(
+    {
+      kind: "disciple", tier: rk(S.run), stakes: "friendly",
+      enemyName: BAISHAN_DISCIPLES[sectId] || "该派弟子",
+      title: "投帖拜山 · " + sectName(sectId),
+      intro: "演武场上，" + (BAISHAN_DISCIPLES[sectId] || "该派弟子") + "抱拳相邀：「师弟请——点到为止。」",
+      winText: "你胜了这一场！知客道人抚掌大笑：「好剑法——从今日起，你是" + sectName(sectId) + "弟子了。」",
+      winSilver: 0, winFame: 3
+    },
+    "baishan",
+    { baishanSect: sectId }
+  );
+}
+
 var BANNERS = {
   duel: { src: "./assets/images/banner-duel.webp", alt: "水墨画：两名剑客在小镇擂台上对剑，红绸飘扬" },
   inn: { src: "./assets/images/banner-inn.webp", alt: "水墨画：路边茶棚客栈，旅人歇脚，马匹拴在一旁" },
   wild: { src: "./assets/images/banner-wild.webp", alt: "水墨画：剑客背影走在山道上，瀑布与群山在前" },
   tomb: { src: "./assets/images/banner-tomb.webp", alt: "水墨画：荒山上插满断剑残锋的剑冢，乌鸦盘旋" }
+};
+/* v10.0：四派横幅（S1–S4）与九本剑谱图标（M1–M9）——门派面板、拜山页、剑谱卡片用；图片缺失时 onerror 隐藏，不影响玩法 */
+var SECT_BANNERS = {
+  huashan: "./assets/images/banner-huashan.webp",
+  wudang: "./assets/images/banner-wudang.webp",
+  emei: "./assets/images/banner-emei.webp",
+  xuedao: "./assets/images/banner-xuedao.webp"
+};
+var TECH_ICONS = {
+  basic: "./assets/images/tech-basic.webp",
+  qingyuan: "./assets/images/tech-qingyuan.webp",
+  kuangfeng: "./assets/images/tech-kuangfeng.webp",
+  taiji: "./assets/images/tech-taiji.webp",
+  emei: "./assets/images/tech-emei.webp",
+  luoying: "./assets/images/tech-luoying.webp",
+  xueying: "./assets/images/tech-xueying.webp",
+  dugu: "./assets/images/tech-dugu.webp",
+  wanjian: "./assets/images/tech-wanjian.webp"
 };
 /* ================= v9.0：遭遇战预览（只给“必定开打”的按钮写胜算） =================
    推测性调用 resolve：两次极端随机数下都稳定返回同一场战斗，才算必定开打；
@@ -1389,6 +1531,7 @@ function renderEvent() {
   } else {
     h += '<div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:.5rem">';
     ev.choices.forEach(function (ch, i) {
+      if (ch.when && !ch.when(run)) return; /* v10.0：带 when 的选项（如第 3 章限定的「观瀑悟落英」）不满足时不显示，data-choice 仍用原下标 */
       var lockReason = ch.lock ? ch.lock(run) : null;
       var picked = S.pickedChoice === ch.label;
       var disabled = !!lockReason || (S.pickedChoice !== null && !picked);
@@ -1479,6 +1622,7 @@ function renderEvent() {
       if (!S.run || !choice || S.pickedChoice) return; /* 选定即锁死，不能回退 */
       if (choice.lock && choice.lock(S.run)) return;
       S.pickedChoice = choice.label;
+      if (ev.id === "sect_invite") { S.run.sectInviteOffered = true; save(); } /* v10.0 F2：招揽在答复时才落盘（同步 save，当场写盘）——弹层中刷新不再丢招揽；押镖送达处不再提前置位 */
       var outcome = choice.resolve(S.run, luckBonus(), rng);
       if (outcome.combat) {
         var spec = outcome.combat;

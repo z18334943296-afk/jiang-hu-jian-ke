@@ -110,12 +110,15 @@ function deliverJourney() {
   var run = S.run;
   if (!j || !run) { S.screen = "main"; render(); return; }
   var before = { silver: run.silver, fame: run.fame };
+  var pagesBefore = run.qingyuanPages || 0; /* v10.0：送达前残页数，用于结算卡提示 */
+  var qyBefore = !!run.techLevels["qingyuan"];
   var finalPay = Math.max(1, Math.round(j.pay * j.cargo / 100));
   var isRisky = j.tierId === "risky";
   var wasGate = S.gateEscort;
   var ok = applyOutcome({
     text: "镖车稳稳当当送到地头。货主验货结账——这一趟" + j.tierName + "，走完了。",
-    silver: finalPay, fame: 2
+    silver: finalPay, fame: 2,
+    qingyuanPage: (run.chapter || 0) === 0 ? "escort" : undefined /* v10.0：第 1 章押镖送达得 1 张青元残页 */
   }, true);
   S.escortJourney = null;
   S.escortTier = null;
@@ -136,20 +139,23 @@ function deliverJourney() {
     deltas: summaryDeltas(before, nr),
     notes: [counts
       ? "这一趟计入本章出关门槛——" + gateProgressText(nr) + "。" + (gateClear ? "门槛已全部达成，点「继续」回关口，「出关」按钮已经点亮。" : gateMode(nr) === "and" ? "还差练剑达标一项。" : "")
-      : "这是" + j.tierName + "：只结镖银，不计出关趟数——" + gateProgressText(nr) + "。"]
+      : "这是" + j.tierName + "：只结镖银，不计出关趟数——" + gateProgressText(nr) + "。"].concat(
+      (nr.qingyuanPages || 0) > pagesBefore
+        ? ["得《青元剑诀》残页一张（" + nr.qingyuanPages + "/3）——集齐三页，自会悟得。" + (nr.techLevels["qingyuan"] && !qyBefore ? "残页已集齐，习得《青元剑诀》！" : "")]
+        : [])
   }, function () {
     /* v9.5（Runable 独立诊断复核，代码为准）：押镖流程原来根本不抽招揽池，
        押镖型玩家八章撞不见门派是必然。改法：正常送达、名声已到账后，第一
-       次合格送达（名声≥60、无门派、侠义>−20）保底安排一次招揽——不是再加
-       一个低概率。sectInviteOffered 记在存档里，只触发一次，避免重复送达
-       或重复点击连续弹邀请；婉拒后想入派就走云游/路线奇遇（招揽权重 ×5）。
+       次合格送达（名声≥40、无门派、侠义>−20）保底安排一次招揽——不是再加
+       一个低概率。sectInviteOffered 只触发一次，避免重复送达或重复点击连
+       续弹邀请；婉拒后想入派就走云游/路线奇遇（招揽权重 ×5）。
+       v10.0 F2：招揽已发出的标记改在玩家答复时才置位（见 renderEvent），
+       这里不再提前置位——否则弹层中刷新会把招揽丢了。
        回关口行为不变（wasGate 时回路线图），本章限时结算不变。 */
     var nr2 = S.run;
-    if (nr2 && !nr2.sectId && !nr2.sectInviteOffered && nr2.fame >= 60 && nr2.karma > -20) {
+    if (nr2 && !nr2.sectId && !nr2.sectInviteOffered && nr2.fame >= 40 && nr2.karma > -20) {
       var inv = EVENTS.find(function (e) { return e.id === "sect_invite"; });
       if (inv) {
-        nr2.sectInviteOffered = true;
-        saveSoon();
         S.lastEventId = "sect_invite";
         S.currentEvent = inv;
         S.pickedChoice = null;

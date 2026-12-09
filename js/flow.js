@@ -20,6 +20,28 @@ function gainIntent(nr, notes) {
   }
 }
 
+/* ================= v10.0：青元剑诀残页 =================
+   3 张集齐即习得《青元剑诀》；来源去重（escort/oldman/tourney 各 1 张）；
+   已习得或已拿过该来源的残页不再重复给。返回 true 表示本次给了残页。 */
+function grantQingyuanPage(nr, source, notes) {
+  if (!nr || !source || nr.techLevels["qingyuan"]) return false;
+  nr.qingyuanPagesGot = nr.qingyuanPagesGot || {};
+  if (nr.qingyuanPagesGot[source]) return false;
+  nr.qingyuanPagesGot[source] = true;
+  nr.qingyuanPages = (nr.qingyuanPages || 0) + 1;
+  if (nr.qingyuanPages >= 3) {
+    nr.techLevels["qingyuan"] = 1;
+    notes.push("青元残页集齐（3/3）——习得《青元剑诀》！");
+    if (technique("qingyuan").dmg > technique(nr.equippedTech).dmg) {
+      nr.equippedTech = "qingyuan";
+      notes.push("已改修《青元剑诀》。");
+    }
+    return true;
+  }
+  notes.push("得《青元剑诀》残页一张（" + nr.qingyuanPages + "/3）——集齐三页，自会悟得。");
+  return true;
+}
+
 /* ================= v9.0：即时反馈标签（只显示真实发生的变化） =================
    snapshotRun 在一次选择生效前拍快照，diffChips 对比前后两份快照，
    只列出真正变了的项——数值按实际到账算（含天命倍率、修为进阶、结交/结仇），
@@ -31,6 +53,7 @@ function snapshotRun(r) {
     sword: r.sword, swordProg: r.swordProg, body: r.body, insight: r.insight,
     pills: r.pills, karma: r.karma, intent: r.intent, sectId: r.sectId,
     sectContrib: r.sectContrib, weaponIdx: r.weaponIdx, day: r.day,
+    qingyuanPages: r.qingyuanPages || 0, /* v10.0：青元残页数 */
     techLevels: Object.assign({}, r.techLevels || {}),
     enemies: Object.assign({}, r.enemies || {}),
     allies: (r.allies || []).slice(),
@@ -56,6 +79,7 @@ function diffChips(before, after) {
   if (after.karma !== before.karma) d.push("侠义 " + sgn(after.karma - before.karma));
   if (after.intent !== before.intent) d.push("剑意 →「" + (INTENT_NAMES[after.intent] || "") + "」");
   if (after.sectContrib !== before.sectContrib) d.push("门派贡献 " + sgn(after.sectContrib - before.sectContrib));
+  if ((after.qingyuanPages || 0) !== (before.qingyuanPages || 0)) d.push("青元残页 " + (after.qingyuanPages || 0) + "/3"); /* v10.0 */
   if (after.sectId !== before.sectId) {
     if (after.sectId) d.push("入" + sectName(after.sectId));
     else d.push("离开师门");
@@ -137,6 +161,7 @@ function applyOutcome(o, advanceDay, baseStamina) {
       notes.push("已改修《" + technique(o.learnTech).name + "》。");
     }
   }
+  if (o.qingyuanPage) grantQingyuanPage(nr, o.qingyuanPage, notes); /* v10.0：青元残页（集齐 3 张习得） */
   if (o.joinSect) {
     nr.sectId = o.joinSect;
     nr.sectContrib = 0;
@@ -211,7 +236,7 @@ function startCombatNow(spec, source, extra) {
   var enemy = makeEnemy(spec.kind, spec.tier, rng, extra.tourneyIdx, spec.enemyName);
   if (spec.enemyStyle) enemy.style = spec.enemyStyle;
   enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
-  S.combat = { spec: spec, enemy: enemy, source: source, tourneyIdx: extra.tourneyIdx, winContrib: extra.winContrib, escortPay: extra.escortPay, escortTier: extra.escortTier };
+  S.combat = { spec: spec, enemy: enemy, source: source, tourneyIdx: extra.tourneyIdx, winContrib: extra.winContrib, escortPay: extra.escortPay, escortTier: extra.escortTier, baishanSect: extra.baishanSect };
   S.screen = "combat";
   render();
 }
@@ -264,10 +289,27 @@ function handleCombatEnd(res) {
       notes.push("与「" + c.spec.clearEnemyOnWin + "」的恩怨，就此了结。");
     }
     if (res.crits >= 2 && rng() < 0.3) gainIntent(nr, notes);
+    if (c.spec.qingyuanPage && (nr.chapter || 0) === 1) grantQingyuanPage(nr, c.spec.qingyuanPage, notes); /* v10.0：第 2 章小镇比武胜了得 1 张青元残页 */
     nr.day += 1;
     nr.log = [c.spec.winText + "（银两 +" + silver + "，名声 +" + fame + "）"].concat(notes, nr.log).slice(0, 40);
     S.run = nr;
     S.combat = null;
+    if (c.source === "baishan") {
+      /* v10.0：拜山入门试赢了——当场入派（无声望门槛，拜帖已在开打前扣过） */
+      nr.sectId = c.baishanSect;
+      nr.sectContrib = 0;
+      nr.log = ["投帖拜山，入门一试你胜了——从今日起，你是" + sectName(c.baishanSect) + "弟子了。"].concat(nr.log).slice(0, 40);
+      S.run = nr;
+      saveSoon();
+      showSummary({
+        heading: "拜山入门",
+        title: "投帖拜山 · " + sectName(c.baishanSect),
+        text: c.spec.winText,
+        deltas: summaryDeltas(before, nr),
+        notes: notes.concat(["已入" + sectName(c.baishanSect) + "门下，藏经阁已为你打开（参修本派剑法需贡献）。"])
+      }, function () { S.screen = "main"; render(); });
+      return;
+    }
     if (c.source === "tournament") {
       var idx = c.tourneyIdx || 0;
       if (idx >= 2) { saveSoon(); startEpilogue(); return; } /* v8.3：夺魁后先进「天下第一篇」，走完一路再结算 */
@@ -346,7 +388,8 @@ function handleCombatEnd(res) {
       }, function () { S.screen = wasGateF ? "route" : "main"; render(); });
       return;
     }
-    nr.log = ["你虚晃一剑抽身退走。"].concat(nr.log).slice(0, 40);
+    nr.log = [(c.source === "baishan" ? "拜山入门试中途脱身——这一试，算你输了。下章再来投帖。" : "你虚晃一剑抽身退走。")].concat(nr.log).slice(0, 40);
+    if (c.source === "baishan") nr.baishanFailedChapter = nr.chapter; /* v10.0：拜山试剑中途脱身也算败了，本章不再试 */
     S.run = nr;
     S.combat = null;
     saveSoon();
@@ -354,7 +397,9 @@ function handleCombatEnd(res) {
     showSummary({
       heading: "脱身",
       title: sumTitle,
-      text: "你虚晃一剑，借势抽身退走——打不过，先走为上。这一阵不分胜负，恩怨与交情，都留到下次见面再算。",
+      text: c.source === "baishan"
+        ? "入门一试打到一半，你抽身退走——这一试，算你输了。师兄也不追赶，只说：「回去再练练，下章再来投帖。」"
+        : "你虚晃一剑，借势抽身退走——打不过，先走为上。这一阵不分胜负，恩怨与交情，都留到下次见面再算。",
       deltas: summaryDeltas(before, nr),
       notes: notes
     }, function () { S.screen = destF; render(); });
@@ -449,14 +494,19 @@ function handleCombatEnd(res) {
     nr.hp = Math.max(1, Math.round(nr.maxHp * 0.45));
     nr.fame += 2;
     nr.day += 1;
-    nr.log = ["切磋落败，你抱拳认输，对方回了一礼：「承让。」（名声 +2）"].concat(nr.log).slice(0, 40);
+    if (c.source === "baishan") nr.baishanFailedChapter = nr.chapter; /* v10.0：入门试败了，本章不再试，下章再来 */
+    nr.log = [(c.source === "baishan"
+      ? "拜山入门试败了——" + sectName(c.baishanSect) + "的师兄扶你起来：「回去再练练，下章再来。」（名声 +2）"
+      : "切磋落败，你抱拳认输，对方回了一礼：「承让。」（名声 +2）")].concat(nr.log).slice(0, 40);
     S.run = nr;
     S.combat = null;
     saveSoon();
     showSummary({
       heading: "落败 · 结算",
       title: sumTitle,
-      text: "切磋落败，你抱拳认输，对方回了一礼：「承让。」点到为止，没伤和气——倒是你的名号，又被人多念了两遍。",
+      text: c.source === "baishan"
+        ? "入门一试，你败在了" + sectName(c.baishanSect) + "弟子手下。师兄扶你起来：「回去再练练，下章再来投帖。」——拜山败了不死人，输了下章再试。"
+        : "切磋落败，你抱拳认输，对方回了一礼：「承让。」点到为止，没伤和气——倒是你的名号，又被人多念了两遍。",
       deltas: summaryDeltas(before, nr),
       notes: notes
     }, function () { if (c.spec.shortcut) applyShortcutSkip(1); S.screen = destL; render(); });

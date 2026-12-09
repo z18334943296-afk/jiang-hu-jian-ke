@@ -117,6 +117,10 @@ function load() {
         if (typeof r.escortsDone !== "number") r.escortsDone = 0; /* v7 旧存档迁移：险镖送达趟数 */
         if (typeof r.escortsAny !== "number") r.escortsAny = r.escortsDone; /* v7.1 旧存档迁移：任意档送达趟数 */
         if (typeof r.gateTrainDone !== "boolean") r.gateTrainDone = false;
+        /* v10.0 旧存档迁移：青元残页与拜山失败章节（老存档从 0 开始攒，不追溯） */
+        if (typeof r.qingyuanPages !== "number") r.qingyuanPages = 0;
+        if (!r.qingyuanPagesGot || typeof r.qingyuanPagesGot !== "object") r.qingyuanPagesGot = {};
+        if (r.baishanFailedChapter === undefined) r.baishanFailedChapter = null;
         S.run = r;
       }
       /* v8.4：恢复天下第一篇进度（仅 run 还在且已走完八章时）；非法值丢弃，不崩、不死档 */
