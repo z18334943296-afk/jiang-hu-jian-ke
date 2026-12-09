@@ -5,7 +5,7 @@ function playerBaseDmg(run, spec, enemyStyle) {
   var tech = technique(run.equippedTech);
   var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
   var counter = counterInfo(tech.style, enemyStyle);
-  var b = (6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * (1 + run.intent * 0.08) * counter.mult;
+  var b = (6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * (1 + combatIntent(run) * 0.08) * counter.mult * (techPassiveMod(run,"base") || 1);
   if (run.talentId === "shenli") b *= 1.12;
   if (run.originId === "hunter" && spec && (spec.kind === "bandit" || spec.kind === "guard")) b *= 1.15;
   return b;
@@ -33,8 +33,7 @@ function estimateCombatOdds(spec, run, bossIdx) {
   var TRIALS = 200;
   var tech = technique(run.equippedTech);
   var weapon = WEAPONS[run.weaponIdx] || WEAPONS[0];
-  var critHalfBase = 3.4 + tech.crit + run.intent * 0.7;
-  var critHalf = critHalfBase / 2;
+  var critHalfBase = 3.4 + tech.crit + combatIntent(run) * 0.7;
   var hitHalf = critHalfBase + 7 + run.body * 0.15;
   var wins = 0;
   for (var t = 0; t < TRIALS; t++) {
@@ -43,48 +42,33 @@ function estimateCombatOdds(spec, run, bossIdx) {
     enemy.atk = Math.round(enemy.atk * fate.enemyAtkMult * 10) / 10;
     var counter = counterInfo(tech.style, enemy.style);
     var base = playerBaseDmg(run, spec, enemy.style);
-    var pHp = run.hp, eHp = enemy.hp, guard = enemy.guardMax, exposed = false;
+    var sim = {pHp:run.hp,windStreak:0,firstStrikeDone:false,weakened:false};
+    var eHp = enemy.hp, guard = enemy.guardMax, exposed = false;
     var won = false, alive = true;
     for (var round = 0; round < 80 && alive && !won; round++) {
       /* 玩家出剑：随机位置点按 */
       var critCenter = 28 + Math.random() * 44;
       var p = Math.random() * 100;
       var dd = Math.abs(p - critCenter);
-      var mult, gDmg;
-      if (exposed) { mult = 2.1; gDmg = 10; exposed = false; }
-      else if (dd <= critHalf) { mult = 2.1; gDmg = 10; }
-      else if (dd <= hitHalf) { mult = 1; gDmg = 6; }
-      else { mult = 0.3; gDmg = 2; }
-      var dmg = Math.max(1, Math.round(base * mult * (0.9 + Math.random() * 0.2)));
-      eHp -= dmg;
+      var kind = exposed || dd <= combatCritHalf(run,sim) ? "crit" : dd <= hitHalf ? "hit" : "miss";
+      var strikeResult = passiveStrike(run,sim,kind,exposed,base,Math.random);
+      exposed = false;
+      eHp -= strikeResult.damage;
       if (eHp <= 0) { won = true; break; }
-      guard -= gDmg;
+      guard -= strikeResult.guard;
       if (guard <= 0) { guard = enemy.guardMax; exposed = true; continue; } /* 破防：对方无力还手，下一剑必中 */
       /* 对方还击：玩家随机位置格挡（变位对随机点按无影响，不另算） */
       var rush = !!spec.bossRush && Math.random() < 0.35;
       var bw = 13 + tech.block * 1.6 + run.body * 0.25 + (rush ? 7 : 0);
       var blockStart = 40 + Math.random() * 24;
       var tap = Math.random() * 100;
-      var taken = Math.round(enemy.atk * (counter.good === false ? 1.15 : 1) * (rush ? 1.7 : 1));
-      if (run.talentId === "tiebu") taken = Math.round(taken * 0.85);
-      if (tap >= blockStart && tap <= blockStart + bw) {
-        var center = blockStart + bw / 2;
-        if (Math.abs(tap - center) <= bw * 0.22) {
-          var chip = Math.max(1, Math.round(taken * 0.2));
-          var cdmg = Math.max(1, Math.round((6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * 0.45 * (rush ? 1.6 : 1)));
-          eHp -= cdmg;
-          if (rush) guard = Math.max(0, guard - Math.round(enemy.guardMax * 0.2));
-          pHp -= chip;
-          if (eHp <= 0) { won = true; break; }
-          if (pHp <= 0) alive = false;
-        } else {
-          pHp -= Math.max(1, Math.round(taken * 0.25));
-          if (pHp <= 0) alive = false;
-        }
-      } else {
-        pHp -= taken;
-        if (pHp <= 0) alive = false;
-      }
+      var blocked = tap >= blockStart && tap <= blockStart + bw;
+      var core = blocked && Math.abs(tap-(blockStart+bw/2)) <= bw*0.22;
+      var defended = passiveDefend(run,sim,enemy,core,blocked,rush,false,counter.good===false);
+      eHp -= defended.counter;
+      if(core && rush)guard=Math.max(0,guard-Math.round(enemy.guardMax*0.2));
+      if(sim.pHp<=0)alive=false;
+      else if(eHp<=0)won=true;
     }
     if (won) wins++;
   }
@@ -120,8 +104,7 @@ function renderCombat() {
     guard: enemy.guardMax, feedback: null, exposed: false,
     telegraph: firstRush, pendingRush: firstRush, rushTurn: false, defendCount: 0, busy: false, paused: false /* v9.0：暂停中 */
   };
-  var critHalfBase = 3.4 + tech.crit + run.intent * 0.7;
-  var critHalf = critHalfBase / 2; /* v6.1：金色完美区宽度减半，金不好打了 */
+  var critHalfBase = 3.4 + tech.crit + combatIntent(run) * 0.7;
   var hitHalf = critHalfBase + 7 + run.body * 0.15; /* v7：黄色命中框再缩短，反应窗口更小 */
   function blockWidth() { return 13 + tech.block * 1.6 + run.body * 0.25 + ((st.phase === "defend" && st.rushTurn) ? 7 : 0); }
 
@@ -163,7 +146,7 @@ function renderCombat() {
     '<button type="button" id="cb-main" class="big-btn">出 剑</button>' +
     '<div class="cb-subrow">' +
     '<button type="button" id="cb-pill" class="btn-sub">疗伤丹 ×' + st.pills + '</button>' +
-    (ctx.source !== "tournament" ? '<button type="button" id="cb-flee" class="btn-sub">撤退（看身法）</button>' : '') +
+    (ctx.source !== "tournament" && ctx.source !== "sect_tourney" && !(run.sectId==="huashan"&&(ctx.source==="sect"||spec.sameSectChallenge)) ? '<button type="button" id="cb-flee" class="btn-sub">撤退（看身法）</button>' : '') +
     '<button type="button" id="cb-pause" class="btn-sub">⏸ 暂停</button>' +
     '</div>' +
     '</div></div>' +
@@ -256,6 +239,7 @@ function renderCombat() {
       zone1.style.display = ""; zone2.style.display = "";
       zone1.style.left = (st.critCenter - hitHalf) + "%"; zone1.style.width = (hitHalf * 2) + "%";
       zone1.style.background = "var(--gold)"; zone1.style.opacity = ".25";
+      var critHalf = combatCritHalf(run,st);
       zone2.style.left = (st.critCenter - critHalf) + "%"; zone2.style.width = (critHalf * 2) + "%";
       zone2.style.background = "var(--gold-bright)"; zone2.style.opacity = ".8";
       tipEl.textContent = "红针扫过金色「破绽」时出剑——出剑后针会定住，先看清中没中";
@@ -432,12 +416,13 @@ function renderCombat() {
     stopNeedle();
     hideFeedback();
     var d = Math.abs(p - st.critCenter);
-    var cHalf = critHalf;
+    var cHalf = combatCritHalf(run,st);
     var hHalf = hitHalf;
     var mult = 0.3;
     var label = "偏出";
     var kind = "miss";
     var fullLabel = "剑锋偏出，只擦破了对方衣衫。";
+    var wasExposed = st.exposed;
     if (st.exposed) {
       mult = 2.1; kind = "crit"; label = "破防一击！";
       fullLabel = "破防之机——这一剑直入空门！";
@@ -451,10 +436,12 @@ function renderCombat() {
       mult = 1; kind = "hit"; label = "命中";
       fullLabel = "命中！剑锋入肉三分。";
     }
-    var dmg = Math.max(1, Math.round(baseDmg() * mult * (0.9 + rng() * 0.2)));
+    var strikeResult = passiveStrike(run,st,kind,wasExposed,baseDmg(),rng);
+    var dmg = strikeResult.damage;
+    if(strikeResult.notes.length)fullLabel += "【"+strikeResult.notes.join("；")+"】";
     st.eHp -= dmg;
     flashEnemy();
-    var guardDmg = kind === "crit" ? 10 : kind === "hit" ? 6 : 2; /* v6.1：架势只按命中质量一点点磨——金色命中只给伤害加成，不再一下打崩架势 */
+    var guardDmg = strikeResult.guard;
     var newGuard = st.guard - guardDmg;
     paintAll();
     showFeedback(kind, label, "enemy", dmg);
@@ -489,17 +476,18 @@ function renderCombat() {
     stopNeedle();
     hideFeedback();
     var isRush = st.rushTurn;
-    var taken = Math.round(enemy.atk * (counter.good === false ? 1.15 : 1) * (isRush ? 1.7 : 1));
-    if (run.talentId === "tiebu") taken = Math.round(taken * 0.85);
     var bw = blockWidth();
+    var blocked = tapPos !== null && tapPos >= st.blockStart && tapPos <= st.blockStart+bw;
+    var core = blocked && Math.abs(tapPos-(st.blockStart+bw/2)) <= bw*0.22;
+    var defended = passiveDefend(run,st,enemy,core,blocked,isRush,tapPos===null,counter.good===false);
+    var taken = defended.damage;
     if (tapPos !== null && tapPos >= st.blockStart && tapPos <= st.blockStart + bw) {
       var center = st.blockStart + bw / 2;
       if (Math.abs(tapPos - center) <= bw * 0.22) {
         /* v7：再无完美格挡——挡住核心也要吃下 20% 伤害，才能换这次反击 */
-        var chip = Math.max(1, Math.round(taken * 0.2));
-        var cdmg = Math.max(1, Math.round((6 + run.sword * 0.9) * weapon.dmg * techDmgMult(run) * 0.45 * (isRush ? 1.6 : 1)));
+        var chip = taken;
+        var cdmg = defended.counter;
         st.eHp -= cdmg;
-        st.pHp -= chip;
         flashEnemy();
         shakePlayer();
         if (isRush) st.guard = Math.max(0, st.guard - Math.round(enemy.guardMax * 0.2));
@@ -512,12 +500,11 @@ function renderCombat() {
           if (st.ended) return;
           if (st.pHp <= 0) { finish("lose", "你挡住了核心，反手回敬一剑（-" + cdmg + "）——可这一刀的两成余劲（-" + chip + "）终究震断了你的气息，眼前一黑，倒了下去。"); return; }
           if (st.eHp <= 0) { finish("win", "格挡核心！你硬吃下两成余劲（-" + chip + "），反手一剑回敬（-" + cdmg + "），" + enemy.name + " 栽倒在地。"); return; }
-          nextRound("格挡核心！硬吃两成余劲（-" + chip + "），反手一剑回敬（-" + cdmg + "）。");
+          nextRound((defended.heal?"【化劲：回血 "+defended.heal+"】":"")+"格挡核心！硬吃两成余劲（-" + chip + "），反手一剑回敬（-" + cdmg + "）。");
         }, 560);
         return;
       }
-      taken = Math.max(1, Math.round(taken * 0.25));
-      var labelB = "格挡成功，只受了点轻伤（-" + taken + "）。";
+      var labelB = "格挡成功，只受了点轻伤（-" + taken + "）。"+(defended.heal?"【化劲：回血 "+defended.heal+"】":"");
       showFeedback("block", "格挡", "player", taken);
       SFX.block(); /* v8.7：格挡音效 */
       applyPlayerHit(taken, labelB);
@@ -526,7 +513,6 @@ function renderCombat() {
     var label;
     if (tapPos === null) {
       /* v7.2：这一招若已变过位，超时没挡住不再加罚——变位本身就是对方的 trick，不双重惩罚 */
-      if (!st.shifted) taken = Math.round(taken * 1.15);
       label = isRush ? "蓄力重击及体，你没来得及格挡（-" + taken + "）！" : "杀气及体，你没来得及格挡（-" + taken + "）！";
       showFeedback("hurt", "未挡住！", "player", taken);
       SFX.hurt(); /* v8.7：没挡住音效 */
@@ -539,7 +525,6 @@ function renderCombat() {
     applyPlayerHit(taken, label);
   }
   function applyPlayerHit(taken, label) {
-    st.pHp -= taken;
     shakePlayer();
     flashPlayer();
     paintBars();

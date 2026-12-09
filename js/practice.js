@@ -11,6 +11,8 @@ function renderTrain() {
       ? "论剑在即，瀑布之下再磨一磨剑——这是论剑前的临阵磨枪：只加修为，不验关，打得差也不死人。出三剑，看能劈开几分水流。三剑都劈出 30 分（金心），收功时有 50% 概率剑意精进一级。"
       : "瀑布如练，你提剑走入水幕之下。出三剑，看能劈开几分水流。三剑都劈出 30 分（金心），收功时有 50% 概率剑意精进一级。";
   var busy = false;
+  var breakText=run.intent>=5?"剑意已达最高层。":qualifiedIntentBreak(run)?"三剑均30分时，本层确定突破（两门剑法达3层，每真实剑意层一次）。":"三剑均30分时，剑意突破概率 "+(S.meta.upgrades.embers>=2?75:50)+"%。";
+  lastText=lastText.replace("三剑都劈出 30 分（金心），收功时有 50% 概率剑意精进一级。",breakText);
   var staminaCost = run.originId === "village" ? 14 : 20;
 
   var h = '<section class="wrap" style="padding-top:1rem"><div class="card">' +
@@ -114,7 +116,7 @@ function renderTrain() {
         var th2 = gateTrainThreshold(run);
         S.gateTrain = false;
         if (total >= th2) {
-          var okG = applyOutcome({ text: "过关练剑，验关成绩 " + total + "（原始三剑合计），过了 " + th2 + " 的达标线。瀑布之下练剑一日，奖励修为 +" + credited + "（验关成绩 " + total + "，含加成后到账）。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+          var okG = applyOutcome({ text: "过关练剑，验关成绩 " + total + "（原始三剑合计），过了 " + th2 + " 的达标线。瀑布之下练剑一日，奖励修为 +" + credited + "（验关成绩 " + total + "，含加成后到账）。", swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: attemptIntentBreak(S.run,results.every(function (g) { return g >= 30; }),rng) }, true);
           if (!okG) return;
           S.run.gateTrainDone = true;
           S.chapterMsg = gateMet(S.run)
@@ -129,7 +131,7 @@ function renderTrain() {
         return;
       }
       var doneText = S.freeTrain ? "瀑布之下闭关一日，水落剑起，剑术修为 +" + credited + "。论剑之前，磨一剑是一剑。" : "瀑布之下练剑一日，水落剑起，剑术修为 +" + credited + "。";
-      applyOutcome({ text: doneText, swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: results.every(function (g) { return g >= 30; }) && rng() < 0.5 }, true);
+      applyOutcome({ text: doneText, swordProg: gain, stamina: run.originId === "village" ? -14 : -20, intentUp: attemptIntentBreak(S.run,results.every(function (g) { return g >= 30; }),rng) }, true);
       S.freeTrain = false;
       S.screen = "main";
       render();
